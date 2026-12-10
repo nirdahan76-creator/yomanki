@@ -1181,9 +1181,42 @@ function celebrate(tokens) {
       <h1>${main.name}</h1>
       <p>${isMilestone ? `${main.d} ${main.d === 1 ? 'יום' : 'ימים'} נקיים. זה לא מזל — זו בחירה שעשית כל יום מחדש. 🎉` : 'כל הרגל טוב הוא לבנה בבית החדש שאת/ה בונה. 🎉'}</p>
       ${tokens.length > 1 ? `<p class="muted small">ועוד: ${tokens.filter(t => t !== main).map(t => t.name).join(' · ')}</p>` : ''}
-      <button class="btn block" data-close>יש! 💚</button>
-    </div>`);
+      <button class="btn block" id="celebOk">יש! 💚</button>
+    </div>`, card => {
+    $('#celebOk', card).onclick = () => {
+      closeModal();
+      if (isMilestone && main.d >= 7 && shouldAskRating()) setTimeout(askRating, 500);
+    };
+  });
   confetti();
+}
+
+/* ---------- בקשה לדרג בחנות ---------- */
+// מוצגת רק למי שהתקין מ-Google Play, פעם אחת אחרי אסימון של שבוע (ושוב לכל היותר פעם אחת אם ביקשו "אחר כך").
+const PLAY_ID = 'io.github.nirdahan76creator.yomanki';
+const PLAY_URL = `https://play.google.com/store/apps/details?id=${PLAY_ID}`;
+if (document.referrer.startsWith('android-app://' + PLAY_ID)) LS.set('src', 'play');
+const fromPlay = () => LS.get('src') === 'play';
+function shouldAskRating() {
+  const r = LS.get('rate', { state: 'new', later: 0 });
+  return fromPlay() && r.state === 'new';
+}
+function askRating() {
+  const r = LS.get('rate', { state: 'new', later: 0 });
+  openModal(`
+    <div class="center">
+      <div style="font-size:48px">⭐</div>
+      <h2>עוד אבן דרך. כל הכבוד!</h2>
+      <p>אם יומנקי עוזר לך, דירוג קצר בחנות יעזור לאנשים נוספים בדרך למצוא אותו. זה לוקח פחות מדקה.</p>
+      <button class="btn block" id="rateGo">⭐ לדרג בחנות</button>
+      <button class="btn light block" id="rateLater" style="margin-top:10px">אולי אחר כך</button>
+      <button class="del" id="rateNo" style="margin-top:14px">לא, תודה</button>
+      <p class="muted small" style="margin-top:14px">שימו לב: ביקורות ב-Google Play מוצגות עם השם של חשבון הגוגל שלך. אפשר לתת דירוג בכוכבים בלי לכתוב כלום.</p>
+    </div>`, card => {
+    $('#rateGo', card).onclick = () => { LS.set('rate', { ...r, state: 'done' }); closeModal(); window.open(PLAY_URL, '_blank'); };
+    $('#rateLater', card).onclick = () => { LS.set('rate', { state: r.later >= 1 ? 'no' : 'new', later: r.later + 1 }); closeModal(); };
+    $('#rateNo', card).onclick = () => { LS.set('rate', { ...r, state: 'no' }); closeModal(); };
+  });
 }
 
 function confetti() {
