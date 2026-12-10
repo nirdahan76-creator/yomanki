@@ -747,7 +747,8 @@ function openSettings() {
     <h3>🔒 נעילה בקוד</h3>
     ${lockCfg() ? `
       <p class="muted small">הנעילה פעילה. האפליקציה תבקש את הקוד בכל פתיחה, ואחרי דקה ברקע.</p>
-      <div class="row"><button class="btn light" id="sPinChange">שינוי קוד</button><button class="btn ghost" id="sPinOff">ביטול הנעילה</button></div>` : `
+      <div class="row"><button class="btn light" id="sPinChange">שינוי קוד</button><button class="btn ghost" id="sPinOff">ביטול הנעילה</button></div>
+      <div id="bioRow"></div>` : `
       <p class="muted small">קוד בן 4 ספרות שיידרש בכל פתיחה, כדי שמי שלוקח את הטלפון לא יוכל לקרוא את היומן. שימו לב: המידע נשמר רק בטלפון, ולכן אין דרך לשחזר קוד שנשכח.</p>
       <button class="btn light block" id="sPinOn">הפעלת נעילה</button>`}
     <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
@@ -812,6 +813,7 @@ function openSettings() {
       await wipeAll(); closeModal(); renderOnboarding();
     };
     $('#sPinOn', card)?.addEventListener('click', setupPin);
+    renderBioRow($('#bioRow', card));
     $('#sPinChange', card)?.addEventListener('click', () => verifyPinThen('הקלד/י את הקוד הנוכחי', setupPin));
     $('#sPinOff', card)?.addEventListener('click', () => verifyPinThen('הקלד/י את הקוד כדי לבטל את הנעילה', () => {
       localStorage.removeItem('yomanki_lock'); closeModal(); toast('הנעילה בוטלה');
@@ -886,23 +888,25 @@ function showLock(onUnlock) {
   const el = document.createElement('div');
   el.id = 'lock'; el.className = 'lock';
   document.body.appendChild(el);
+  const unlock = () => {
+    LS.set('lockFails', { n: 0, until: 0 });
+    el.remove(); activePad = null;
+    onUnlock?.();
+  };
+  const tryBio = async () => { if (await bioVerify()) unlock(); };
   const render = () => {
     const st = LS.get('lockFails', { n: 0, until: 0 });
     const wait = Math.ceil((st.until - Date.now()) / 1000);
     pinPad(el, {
       title: 'יומנקי נעולה 🔒',
       sub: wait > 0 ? `יותר מדי ניסיונות. אפשר לנסות שוב בעוד ${wait} שניות.` : 'הקלד/י את הקוד שלך',
-      footer: '<button class="del" id="forgot" style="margin-top:22px">שכחתי את הקוד</button>',
+      footer: (lockCfg()?.bio ? '<button class="btn light block" id="bioBtn" style="margin-top:22px">👆 פתיחה בטביעת אצבע</button>' : '')
+        + '<button class="del" id="forgot" style="margin-top:18px">שכחתי את הקוד</button>',
       onComplete: async pin => {
         const s = LS.get('lockFails', { n: 0, until: 0 });
         if (Date.now() < s.until) { render(); return false; }
         const cfg = lockCfg();
-        if (await hashPin(pin, cfg.salt) === cfg.hash) {
-          LS.set('lockFails', { n: 0, until: 0 });
-          el.remove(); activePad = null;
-          onUnlock?.();
-          return true;
-        }
+        if (await hashPin(pin, cfg.salt) === cfg.hash) { unlock(); return true; }
         s.n++;
         if (s.n >= 5) { s.n = 0; s.until = Date.now() + 30000; LS.set('lockFails', s); setTimeout(render, 460); }
         else { LS.set('lockFails', s); $('#pinSub', el).textContent = `קוד שגוי. נשארו ${5 - s.n} ניסיונות לפני המתנה קצרה.`; }
@@ -910,8 +914,10 @@ function showLock(onUnlock) {
       },
     });
     $('#forgot', el).onclick = () => forgotPin(el, render);
+    $('#bioBtn', el)?.addEventListener('click', tryBio);
   };
   render();
+  if (lockCfg()?.bio) setTimeout(tryBio, 300); // ניסיון אוטומטי; אם הדפדפן דורש לחיצה, יש כפתור
 }
 
 function forgotPin(el, back) {
@@ -945,7 +951,7 @@ function setupPin() {
       onComplete: async pin => {
         if (pin !== first) { toast('הקודים לא תואמים. מתחילים מחדש'); step1(); return true; }
         const salt = newSalt();
-        LS.set('lock', { salt, hash: await hashPin(pin, salt), setAt: Date.now() });
+        LS.set('lock', { ...(lockCfg() || {}), salt, hash: await hashPin(pin, salt), setAt: Date.now() });
         closeModal(); toast('הנעילה הופעלה 🔒');
         return true;
       },
@@ -963,6 +969,73 @@ function verifyPinThen(sub, action) {
       action(); return true;
     },
   }));
+}
+
+/* ---------- טביעת אצבע / זיהוי פנים (WebAuthn, מקומי בלבד) ---------- */
+const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+
+async function bioAvailable() {
+  try { return !!window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable(); }
+  catch { return false; }
+}
+
+async function bioEnroll() {
+  try {
+    const cred = await navigator.credentials.create({ publicKey: {
+      challenge: crypto.getRandomValues(new Uint8Array(32)),
+      rp: { name: 'יומנקי', id: location.hostname },
+      user: { id: crypto.getRandomValues(new Uint8Array(16)), name: 'yomanki', displayName: 'יומנקי' },
+      pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+      authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' },
+      attestation: 'none', timeout: 60000,
+    } });
+    LS.set('lock', { ...lockCfg(), bio: b64u(cred.rawId) });
+    return true;
+  } catch (e) {
+    console.warn('bio enroll failed', e);
+    return false;
+  }
+}
+
+/* מבקש אימות מהמכשיר ובודק שהאתגר שלנו חזר ושבוצע אימות ביומטרי (דגל UV) */
+async function bioVerify() {
+  const id = lockCfg()?.bio;
+  if (!id) return false;
+  try {
+    const challenge = crypto.getRandomValues(new Uint8Array(32));
+    const a = await navigator.credentials.get({ publicKey: {
+      challenge, rpId: location.hostname, userVerification: 'required', timeout: 60000,
+      allowCredentials: [{ type: 'public-key', id: unb64u(id), transports: ['internal'] }],
+    } });
+    const client = JSON.parse(new TextDecoder().decode(a.response.clientDataJSON));
+    const flags = new Uint8Array(a.response.authenticatorData)[32];
+    return client.type === 'webauthn.get' && client.challenge === b64u(challenge) && (flags & 0x04) !== 0;
+  } catch {
+    return false;
+  }
+}
+
+async function renderBioRow(host) {
+  if (!host) return;
+  if (!(await bioAvailable())) {
+    host.innerHTML = '<p class="muted small" style="margin-top:10px">פתיחה בטביעת אצבע לא זמינה במכשיר או בדפדפן הזה.</p>';
+    return;
+  }
+  const on = !!lockCfg()?.bio;
+  host.innerHTML = `<button class="btn ${on ? 'ghost' : 'light'} block" id="sBio" style="margin-top:10px">👆 ${on ? 'ביטול פתיחה בטביעת אצבע' : 'הפעלת פתיחה בטביעת אצבע'}</button>
+    <p class="muted small">${on ? 'אפשר לפתוח בטביעת אצבע (או בזיהוי פנים). הקוד תמיד נשאר כגיבוי.' : 'במקום להקליד קוד בכל פעם. הקוד נשאר כגיבוי.'}</p>`;
+  $('#sBio', host).onclick = async () => {
+    if (on) {
+      const { bio, ...rest } = lockCfg(); LS.set('lock', rest);
+      toast('פתיחה בטביעת אצבע בוטלה');
+    } else if (await bioEnroll()) {
+      toast('פתיחה בטביעת אצבע הופעלה 👆');
+    } else {
+      return toast('לא הצלחנו להפעיל. נסה/י שוב');
+    }
+    renderBioRow(host);
+  };
 }
 
 document.addEventListener('visibilitychange', () => {
