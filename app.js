@@ -744,6 +744,13 @@ function openSettings() {
     <button class="btn light block" id="sRemNotif">🔔 ${profile.reminderOn ? 'כיבוי התראות מהאפליקציה' : 'הפעלת התראות מהאפליקציה'}</button>
     <p class="muted small">התראות מהאפליקציה מגיעות כשהיא פתוחה או ברקע (באנדרואיד לפעמים גם כשהיא סגורה). באייפון צריך קודם להתקין אותה למסך הבית.</p>
     <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
+    <h3>🔒 נעילה בקוד</h3>
+    ${lockCfg() ? `
+      <p class="muted small">הנעילה פעילה. האפליקציה תבקש את הקוד בכל פתיחה, ואחרי דקה ברקע.</p>
+      <div class="row"><button class="btn light" id="sPinChange">שינוי קוד</button><button class="btn ghost" id="sPinOff">ביטול הנעילה</button></div>` : `
+      <p class="muted small">קוד בן 4 ספרות שיידרש בכל פתיחה, כדי שמי שלוקח את הטלפון לא יוכל לקרוא את היומן. שימו לב: המידע נשמר רק בטלפון, ולכן אין דרך לשחזר קוד שנשכח.</p>
+      <button class="btn light block" id="sPinOn">הפעלת נעילה</button>`}
+    <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
     <h3>המידע שלך</h3>
     <p class="muted small">כל המידע נשמר רק במכשיר הזה ולא נשלח לשום מקום. מחיקת נתוני הדפדפן תמחק גם אותו — כדאי לגבות מדי פעם.</p>
     <button class="btn light block" id="sExport">⬇️ גיבוי (קובץ JSON, בלי קבצי קול/וידאו)</button>
@@ -802,12 +809,167 @@ function openSettings() {
     };
     $('#sWipe', card).onclick = async () => {
       if (!confirm('למחוק את כל המידע ביומנקי? כולל היומן, ההקלטות והצ\'ק-אינים. אי אפשר לשחזר.')) return;
-      await DB.clear('entries'); await DB.clear('checkins');
-      Object.keys(localStorage).filter(k => k.startsWith('yomanki_')).forEach(k => localStorage.removeItem(k));
-      profile = null; closeModal(); renderOnboarding();
+      await wipeAll(); closeModal(); renderOnboarding();
     };
+    $('#sPinOn', card)?.addEventListener('click', setupPin);
+    $('#sPinChange', card)?.addEventListener('click', () => verifyPinThen('הקלד/י את הקוד הנוכחי', setupPin));
+    $('#sPinOff', card)?.addEventListener('click', () => verifyPinThen('הקלד/י את הקוד כדי לבטל את הנעילה', () => {
+      localStorage.removeItem('yomanki_lock'); closeModal(); toast('הנעילה בוטלה');
+    }));
   });
 }
+
+async function wipeAll() {
+  await DB.clear('entries'); await DB.clear('checkins');
+  Object.keys(localStorage).filter(k => k.startsWith('yomanki_')).forEach(k => localStorage.removeItem(k));
+  if ('caches' in window) await caches.delete('yomanki-config');
+  clearTimeout(reminderTimer);
+  profile = null;
+}
+
+/* ---------- נעילה בקוד ---------- */
+const LOCK_AFTER_MS = 60 * 1000; // ננעל אחרי דקה ברקע
+const lockCfg = () => LS.get('lock');
+let hiddenAt = 0;
+let activePad = null;
+
+async function hashPin(pin, salt) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${salt}:${pin}`));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+const newSalt = () => [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
+
+/* מקלדת קוד: 4 ספרות. onComplete מחזיר true אם הקוד התקבל */
+function pinPad(el, { title, sub, footer = '', onComplete, onCancel }) {
+  let pin = '', busy = false;
+  el.innerHTML = `
+    <div class="pin">
+      <img src="icon.svg" class="pin-logo" alt="">
+      <h2>${title}</h2>
+      <p class="muted" id="pinSub">${sub}</p>
+      <div class="pin-dots">${'<i></i>'.repeat(4)}</div>
+      <div class="pin-keys">
+        ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-n="${n}">${n}</button>`).join('')}
+        <button data-x="cancel" ${onCancel ? '' : 'style="visibility:hidden"'}>ביטול</button>
+        <button data-n="0">0</button>
+        <button data-x="back" aria-label="מחיקה">⌫</button>
+      </div>
+      ${footer}
+    </div>`;
+  const dots = $('.pin-dots', el);
+  const paint = () => $$('i', dots).forEach((d, i) => d.classList.toggle('on', i < pin.length));
+  const press = async k => {
+    if (busy) return;
+    if (k === 'cancel') return onCancel?.();
+    if (k === 'back') pin = pin.slice(0, -1);
+    else if (pin.length < 4) pin += k;
+    paint();
+    if (pin.length < 4) return;
+    busy = true;
+    const ok = await onComplete(pin);
+    if (ok) { pin = ''; busy = false; return; }
+    dots.classList.add('shake');
+    setTimeout(() => { dots.classList.remove('shake'); pin = ''; paint(); busy = false; }, 450);
+  };
+  $$('.pin-keys button', el).forEach(b => b.onclick = () => press(b.dataset.n ?? b.dataset.x));
+  activePad = { el, press };
+}
+document.addEventListener('keydown', e => {
+  if (!activePad?.el.isConnected) return;
+  if (/^\d$/.test(e.key)) activePad.press(e.key);
+  else if (e.key === 'Backspace') activePad.press('back');
+});
+
+function showLock(onUnlock) {
+  if ($('#lock')) return;
+  closeModal(); stopRecording(true);
+  const el = document.createElement('div');
+  el.id = 'lock'; el.className = 'lock';
+  document.body.appendChild(el);
+  const render = () => {
+    const st = LS.get('lockFails', { n: 0, until: 0 });
+    const wait = Math.ceil((st.until - Date.now()) / 1000);
+    pinPad(el, {
+      title: 'יומנקי נעולה 🔒',
+      sub: wait > 0 ? `יותר מדי ניסיונות. אפשר לנסות שוב בעוד ${wait} שניות.` : 'הקלד/י את הקוד שלך',
+      footer: '<button class="del" id="forgot" style="margin-top:22px">שכחתי את הקוד</button>',
+      onComplete: async pin => {
+        const s = LS.get('lockFails', { n: 0, until: 0 });
+        if (Date.now() < s.until) { render(); return false; }
+        const cfg = lockCfg();
+        if (await hashPin(pin, cfg.salt) === cfg.hash) {
+          LS.set('lockFails', { n: 0, until: 0 });
+          el.remove(); activePad = null;
+          onUnlock?.();
+          return true;
+        }
+        s.n++;
+        if (s.n >= 5) { s.n = 0; s.until = Date.now() + 30000; LS.set('lockFails', s); setTimeout(render, 460); }
+        else { LS.set('lockFails', s); $('#pinSub', el).textContent = `קוד שגוי. נשארו ${5 - s.n} ניסיונות לפני המתנה קצרה.`; }
+        return false;
+      },
+    });
+    $('#forgot', el).onclick = () => forgotPin(el, render);
+  };
+  render();
+}
+
+function forgotPin(el, back) {
+  activePad = null;
+  el.innerHTML = `
+    <div class="pin">
+      <div style="font-size:52px">🤔</div>
+      <h2>שכחת את הקוד?</h2>
+      <p>כל המידע ביומנקי נשמר רק בטלפון שלך, ואין לנו עותק שלו. לכן אין דרך לשחזר את הקוד.</p>
+      <p>האפשרות היחידה היא למחוק את כל המידע ולהתחיל מחדש: היומן, ההקלטות והצ'ק-אינים יימחקו לצמיתות.</p>
+      <button class="btn ghost block" id="fBack">חזרה, אולי אזכר</button>
+      <button class="btn danger block" id="fWipe" style="margin-top:10px">מחיקת הכל והתחלה מחדש</button>
+    </div>`;
+  $('#fBack', el).onclick = back;
+  $('#fWipe', el).onclick = async () => {
+    if (!confirm('בטוח/ה? כל המידע ביומנקי יימחק לצמיתות ואי אפשר לבטל את זה.')) return;
+    await wipeAll(); el.remove(); renderOnboarding();
+  };
+}
+
+function setupPin() {
+  openModal('<div id="pinHost"></div>', card => {
+    const host = $('#pinHost', card);
+    let first = null;
+    const step1 = () => pinPad(host, {
+      title: 'בחירת קוד', sub: 'בחר/י קוד בן 4 ספרות שקל לך לזכור', onCancel: closeModal,
+      onComplete: async pin => { first = pin; step2(); return true; },
+    });
+    const step2 = () => pinPad(host, {
+      title: 'אימות הקוד', sub: 'הקלד/י את אותו קוד שוב', onCancel: closeModal,
+      onComplete: async pin => {
+        if (pin !== first) { toast('הקודים לא תואמים. מתחילים מחדש'); step1(); return true; }
+        const salt = newSalt();
+        LS.set('lock', { salt, hash: await hashPin(pin, salt), setAt: Date.now() });
+        closeModal(); toast('הנעילה הופעלה 🔒');
+        return true;
+      },
+    });
+    step1();
+  });
+}
+
+function verifyPinThen(sub, action) {
+  openModal('<div id="pinHost"></div>', card => pinPad($('#pinHost', card), {
+    title: 'הקוד הנוכחי', sub, onCancel: closeModal,
+    onComplete: async pin => {
+      const c = lockCfg();
+      if (await hashPin(pin, c.salt) !== c.hash) return false;
+      action(); return true;
+    },
+  }));
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (!profile || !lockCfg()) return;
+  if (document.hidden) hiddenAt = Date.now();
+  else if (hiddenAt && Date.now() - hiddenAt > LOCK_AFTER_MS) showLock();
+});
 
 /* ---------- תזכורת יומית ---------- */
 const APP_URL = location.origin + location.pathname.replace(/index\.html$/, '');
@@ -966,6 +1128,8 @@ async function start() {
 
 (async () => {
   await DB.open();
-  if (profile) start(); else renderOnboarding();
+  if (!profile) renderOnboarding();
+  else if (lockCfg()) showLock(start);
+  else start();
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

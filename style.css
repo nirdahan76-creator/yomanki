@@ -148,3 +148,19 @@ a.call { display: flex; justify-content: space-between; align-items: center; tex
 input[type=time] { width: 100%; border: 1.5px solid var(--line); background: #fff; border-radius: 12px; padding: 12px; margin-top: 6px; }
 label.check { display: flex; gap: 8px; align-items: flex-start; font-weight: 600; }
 label.check input { width: 20px; height: 20px; accent-color: var(--primary); margin-top: 2px; flex: none; }
+
+/* lock / PIN */
+.lock { position: fixed; inset: 0; background: var(--bg); z-index: 80; display: flex; align-items: center; justify-content: center; overflow: auto; }
+.pin { text-align: center; width: 100%; max-width: 340px; margin: 0 auto; padding: 24px 12px; }
+.pin-logo { width: 60px; height: 60px; }
+.pin h2 { margin: 12px 0 4px; }
+.pin-dots { display: flex; gap: 18px; justify-content: center; margin: 20px 0 26px; direction: ltr; }
+.pin-dots i { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--primary); transition: background .15s; }
+.pin-dots i.on { background: var(--primary); }
+.pin-keys { display: grid; grid-template-columns: repeat(3, 72px); gap: 16px 24px; justify-content: center; direction: ltr; }
+.pin-keys button { width: 72px; height: 72px; border-radius: 50%; border: 0; background: #fff; box-shadow: var(--shadow); font-size: 26px; font-weight: 700; }
+.pin-keys button:active { background: var(--primary-soft); }
+.pin-keys button[data-x] { background: transparent; box-shadow: none; font-size: 16px; color: var(--muted); }
+.pin-keys button[data-x=back] { font-size: 24px; }
+.shake { animation: shake .4s; }
+@keyframes shake { 20%, 60% { transform: translateX(-10px); } 40%, 80% { transform: translateX(10px); } }
