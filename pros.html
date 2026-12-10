@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>יומנקי למטפלים ולעמותות · כלי ליווי חינמי בין המפגשים</title>
+  <meta name="description" content="יומנקי הוא יומן החלמה חינמי ופרטי למטופלים בגמילה: ספירת ימים נקיים, צ'ק-אין יומי, אסימונים וכפתור לרגעים קשים. מידע למטפלים, לעובדים סוציאליים ולעמותות.">
+  <meta property="og:title" content="יומנקי למטפלים ולעמותות">
+  <meta property="og:description" content="כלי ליווי חינמי ופרטי למטופלים בגמילה, בין המפגשים.">
+  <meta property="og:image" content="https://nirdahan76-creator.github.io/yomanki/og.jpg">
+  <meta property="og:url" content="https://nirdahan76-creator.github.io/yomanki/pros.html">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body { line-height: 1.7; }
+    .wrap { max-width: 980px; margin: 0 auto; padding: 0 20px; }
+    header.hero { background: var(--primary); color: #fff; padding: 44px 0 52px; }
+    header.hero { text-align: right; }
+    header.hero h1 { color: #fff; }
+    .hero .top { display: flex; align-items: center; gap: 12px; font-weight: 800; font-size: 22px; margin-bottom: 26px; }
+    .hero .top img { width: 44px; height: 44px; }
+    .hero .top a { margin-inline-start: auto; color: #fff; font-size: 15px; font-weight: 600; opacity: .9; }
+    .hero h1 { font-size: clamp(28px, 5vw, 42px); line-height: 1.25; margin: 0 0 14px; }
+    .hero p.lead { font-size: 19px; max-width: 640px; margin: 0 0 26px; color: #e3f0ec; }
+    .hero .ctas { display: flex; flex-wrap: wrap; gap: 12px; }
+    .hero .btn { text-decoration: none; font-size: 16px; }
+    .btn.gold { background: var(--accent); color: #1f2a2e; }
+    .btn.outline-w { background: transparent; color: #fff; border: 1.5px solid rgba(255,255,255,.7); }
+    .pill { display: inline-block; background: rgba(255,255,255,.14); border-radius: 99px; padding: 4px 14px; font-size: 14px; margin-bottom: 14px; }
+    section { padding: 48px 0 8px; }
+    section > .wrap > h2 { font-size: 26px; margin-bottom: 6px; }
+    section > .wrap > p.sub { color: var(--muted); margin: 0 0 22px; font-size: 17px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+    .feat { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px; }
+    .feat .ic { font-size: 30px; }
+    .feat h3 { margin: 6px 0 6px; font-size: 18px; }
+    .feat p { margin: 0; color: #3d484c; font-size: 15.5px; }
+    .shots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; margin: 8px auto 0; max-width: 700px; }
+    .shots figure { margin: 0; text-align: center; }
+    .shots img { width: 100%; border-radius: 22px; box-shadow: 0 6px 22px rgba(31,42,46,.14); border: 6px solid #fff; }
+    .shots figcaption { color: var(--muted); font-size: 14px; margin-top: 8px; }
+    ol.steps { counter-reset: s; list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+    ol.steps li { counter-increment: s; background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px 18px 16px 18px; padding-inline-start: 62px; position: relative; }
+    ol.steps li::before { content: counter(s); position: absolute; inset-inline-start: 16px; top: 16px; width: 32px; height: 32px; border-radius: 50%; background: var(--primary-soft); color: var(--primary); font-weight: 800; display: grid; place-items: center; }
+    ol.steps b { display: block; }
+    .privacy { background: var(--primary-soft); border-radius: var(--radius); padding: 24px; }
+    .privacy ul { margin: 10px 0 0; padding-inline-start: 22px; }
+    .privacy li { margin: 4px 0; }
+    .share { display: grid; grid-template-columns: 220px 1fr; gap: 26px; align-items: center; background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 24px; }
+    .qr { background: #fff; padding: 14px; border-radius: 14px; border: 1px solid var(--line); }
+    .qr img { width: 100%; display: block; }
+    .link { direction: ltr; font-family: ui-monospace, Menlo, monospace; background: var(--bg); border-radius: 10px; padding: 8px 12px; display: inline-block; font-size: 14px; word-break: break-all; }
+    .share .btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+    .share .btn { text-decoration: none; }
+    details { background: var(--card); border-radius: 14px; box-shadow: var(--shadow); padding: 14px 18px; margin: 10px 0; }
+    summary { font-weight: 700; cursor: pointer; }
+    details p { margin: 10px 0 2px; color: #3d484c; }
+    footer { margin-top: 48px; padding: 28px 0 48px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+    footer a { color: var(--primary); }
+    .flyer { display: none; }
+    @media (max-width: 640px) {
+      .shots { grid-template-columns: 1fr 1fr; }
+      .shots figure:last-child { display: none; }
+      .share { grid-template-columns: 1fr; text-align: center; }
+      .share .qr { max-width: 220px; margin: 0 auto; }
+      .share .btns { justify-content: center; }
+    }
+
+    /* דף להדפסה ולתלייה: מוסתר במסך, מוצג רק בהדפסה */
+    @media print {
+      @page { size: A4; margin: 14mm; }
+      html, body { background: #fff !important; }
+      .screen { display: none !important; }
+      .flyer { display: block; text-align: center; color: #1f2a2e; }
+      .flyer .logo { width: 110px; height: 110px; margin-top: 6mm; }
+      .flyer h1 { font-size: 46px; margin: 8px 0 2px; color: #2f7d6d; }
+      .flyer .tag { font-size: 23px; margin: 0 0 22px; }
+      .flyer ul { list-style: none; padding: 0; margin: 0 auto 18px; max-width: 150mm; text-align: right; font-size: 19px; }
+      .flyer li { padding: 9px 0; border-bottom: 1px solid #e6e1d8; }
+      .flyer .qrbox { width: 72mm; margin: 6px auto 6px; padding: 4mm; border: 1px solid #e6e1d8; border-radius: 6mm; }
+      .flyer .qrbox img { width: 100%; display: block; }
+      .flyer .scan { font-size: 21px; font-weight: 700; margin: 4px 0; }
+      .flyer .url { direction: ltr; font-family: Menlo, monospace; font-size: 15px; }
+      .flyer .small { font-size: 13.5px; color: #555; margin-top: 18px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="screen">
+  <header class="hero">
+    <div class="wrap">
+      <div class="top"><img src="icon.svg" alt=""><span>יומנקי</span><a href="./">לאפליקציה ←</a></div>
+      <span class="pill">למטפלים, לעובדים סוציאליים ולעמותות</span>
+      <h1>כלי ליווי חינמי למטופלים שלך,<br>בין המפגשים</h1>
+      <p class="lead">יומנקי הוא יומן החלמה אישי לאנשים בגמילה: ספירת ימים נקיים, צ'ק-אין יומי של דקה, אסימונים על כל הישג וכפתור לרגעים קשים. חינמי לגמרי, בלי הרשמה, וכל המידע נשאר בטלפון של המטופל.</p>
+      <div class="ctas">
+        <a class="btn gold" href="#share">איך ממליצים למטופל</a>
+        <button class="btn outline-w" onclick="window.print()">🖨️ הדפסת דף למטופלים</button>
+      </div>
+    </div>
+  </header>
+
+  <section>
+    <div class="wrap">
+      <h2>מה המטופל מקבל</h2>
+      <p class="sub">רוב הדרך קורית בין המפגשים. יומנקי עוזר למטופל להישאר קשוב לעצמו גם שם.</p>
+      <div class="grid">
+        <div class="feat"><div class="ic">🌱</div><h3>ספירת ימים נקיים</h3><p>מונה שרץ בזמן אמת ופס התקדמות לאבן הדרך הבאה. מתאים לסמים, אלכוהול, עישון, הימורים וכל התמכרות אחרת.</p></div>
+        <div class="feat"><div class="ic">📝</div><h3>צ'ק-אין יומי של דקה</h3><p>דירוג של איך עבר היום, עוצמת המחשבות על השימוש, אנרגיה, מצב רוח, שינה ולחץ. ושלוש שאלות: מה עזר, במה אני גאה ועל מה אני מודה.</p></div>
+        <div class="feat"><div class="ic">🏅</div><h3>חיזוק חיובי</h3><p>אסימונים מ־24 שעות ועד 10 שנים, וגם על הרגלים טובים: רצף צ'ק-אינים, כתיבה, ודחף חזק שעבר בלי שימוש.</p></div>
+        <div class="feat"><div class="ic">🤍</div><h3>כפתור "רגע קשה?"</h3><p>תרגיל נשימה מודרך, תזכורת למה המטופל התחיל, וחיוג מהיר לאיש קשר שבחר או לקווי סיוע.</p></div>
+        <div class="feat"><div class="ic">📖</div><h3>יומן בכתב, בקול ובווידאו</h3><p>לפעמים קל יותר לדבר מלכתוב. עם רעיונות לכתיבה למי שלא יודע מאיפה להתחיל.</p></div>
+        <div class="feat"><div class="ic">💛</div><h3>מעידה בלי שיפוטיות</h3><p>אם קרתה מעידה, האפליקציה מלווה בעדינות, שומרת את השיא ומתחילה ספירה חדשה.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="shots">
+        <figure><img src="store/screens/home.png" alt="מסך הבית: ספירת ימים נקיים" loading="lazy"><figcaption>ספירת ימים נקיים</figcaption></figure>
+        <figure><img src="store/screens/checkin.png" alt="צ'ק-אין יומי עם סולמות דירוג" loading="lazy"><figcaption>צ'ק-אין יומי</figcaption></figure>
+        <figure><img src="store/screens/insights.png" alt="גרף התקדמות של השבועיים האחרונים" loading="lazy"><figcaption>תובנות ומגמות</figcaption></figure>
+      </div>
+      <p class="muted" style="text-align:center">הצילומים מציגים נתוני דוגמה.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>איך משלבים את זה בטיפול</h2>
+      <p class="sub">כמה רעיונות. יומנקי לא דורש שום התאמה מצדך.</p>
+      <ol class="steps">
+        <li><b>מתקינים יחד במפגש</b>זה לוקח שתי דקות. כדאי לעזור למטופל לנסח את ה"למה" שלו, שיופיע לו ברגעים קשים, ולהגדיר איש קשר לחירום.</li>
+        <li><b>מבקשים צ'ק-אין יומי</b>דקה אחת ביום, בשעה קבועה. אפשר להפעיל תזכורת יומית, גם בנוסח דיסקרטי שלא חושף במה מדובר.</li>
+        <li><b>מסתכלים יחד על התובנות</b>במפגש המטופל יכול להראות לך את מסך התובנות: איך השתנו המחשבות על השימוש, מה עזר ומה הקשה. זו נקודת פתיחה טובה לשיחה.</li>
+        <li><b>חוגגים הישגים</b>שבוע, חודש, 90 יום. אסימון הוא הזדמנות טובה לעצור ולהכיר בדרך שנעשתה.</li>
+      </ol>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="privacy">
+        <h2>🔒 פרטיות: המידע נשאר אצל המטופל</h2>
+        <ul>
+          <li>אין הרשמה, אין חשבון, ואין צורך באימייל או בטלפון.</li>
+          <li>כל המידע נשמר רק בטלפון של המטופל. הוא לא נשלח לשום שרת, וגם אנחנו לא יכולים לראות אותו.</li>
+          <li>אין פרסומות, אין מעקב ואין כלי ניתוח.</li>
+          <li>אפשר לנעול את האפליקציה בקוד, בטביעת אצבע או בזיהוי פנים.</li>
+          <li><b>גם המטפל לא מקבל מידע אוטומטית.</b> המטופל מחליט מה להראות לך, ומתי.</li>
+        </ul>
+        <p style="margin:12px 0 0"><a href="privacy.html">למדיניות הפרטיות המלאה</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="share">
+    <div class="wrap">
+      <h2>איך ממליצים למטופל</h2>
+      <p class="sub">שולחים קישור, מראים את קוד ה־QR, או מדפיסים דף ותולים במרפאה.</p>
+      <div class="share">
+        <div class="qr"><img src="qr.svg" alt="קוד QR לפתיחת יומנקי"></div>
+        <div>
+          <p style="margin-top:0"><b>הקישור לאפליקציה:</b><br><span class="link">https://nirdahan76-creator.github.io/yomanki/</span></p>
+          <p class="muted" style="margin:0"><b>באייפון:</b> פותחים בספארי, לוחצים על כפתור השיתוף ובוחרים "הוספה למסך הבית".<br><b>באנדרואיד:</b> פותחים בכרום, ובתפריט בוחרים "התקנת אפליקציה" או "הוספה למסך הבית". בקרוב גם ב־Google Play.</p>
+          <div class="btns">
+            <a class="btn" id="waBtn" target="_blank" rel="noopener">שליחה בווטסאפ</a>
+            <a class="btn light" id="tgBtn" target="_blank" rel="noopener">שליחה בטלגרם</a>
+            <button class="btn light" id="copyBtn">העתקת הקישור</button>
+            <button class="btn ghost" onclick="window.print()">🖨️ הדפסת דף</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>שאלות נפוצות</h2>
+      <details><summary>כמה זה עולה?</summary><p>כלום. יומנקי חינמי לגמרי, בלי פרסומות ובלי רכישות בתוך האפליקציה.</p></details>
+      <details><summary>למי זה מתאים?</summary><p>לבוגרים (18+) בתהליך גמילה מסמים, אלכוהול, עישון, הימורים או כל התמכרות אחרת, מהיום הראשון ועד שנים קדימה. מתאים גם למי שמשתתף בקבוצת תמיכה.</p></details>
+      <details><summary>האם זה מחליף טיפול?</summary><p>לא. יומנקי הוא כלי לתיעוד אישי ולתמיכה, ואינו מחליף טיפול רפואי או נפשי. הוא נועד ללוות את הטיפול, לא להחליף אותו.</p></details>
+      <details><summary>האם אני, כמטפל, יכול לראות את הנתונים של המטופל?</summary><p>לא באופן אוטומטי. המידע לא יוצא מהטלפון של המטופל. המטופל יכול להראות לך את המסכים במפגש, או לבחור לשתף איתך דברים בעצמו.</p></details>
+      <details><summary>מה קורה אם המטופל מחליף טלפון או מוחק את האפליקציה?</summary><p>מכיוון שהמידע נשמר רק בטלפון, מחיקה של האפליקציה או של נתוני הדפדפן מוחקת גם אותו. בהגדרות אפשר לגבות לקובץ את הצ'ק-אינים ואת היומן הכתוב (בלי הקלטות הקול והווידאו).</p></details>
+      <details><summary>זה עובד בעברית ובאייפון?</summary><p>כן. האפליקציה כולה בעברית ועובדת באייפון ובאנדרואיד.</p></details>
+    </div>
+  </section>
+
+  <footer>
+    <div class="wrap">
+      <p>יומנקי הוא כלי לתיעוד אישי ולתמיכה, ואינו מחליף טיפול רפואי או נפשי. במצב חירום: מד"א 101, ער"ן 1201.</p>
+      <p>רוצים לשתף פעולה, להציע שיפור או לדווח על בעיה? <a href="https://github.com/nirdahan76-creator/yomanki/issues">כתבו לנו דרך דף הפרויקט</a>. · <a href="privacy.html">מדיניות פרטיות</a> · <a href="./">לאפליקציה</a></p>
+    </div>
+  </footer>
+</div>
+
+<!-- דף להדפסה -->
+<div class="flyer">
+  <img class="logo" src="icon.svg" alt="">
+  <h1>יומנקי</h1>
+  <p class="tag">יומן החלמה אישי, חינמי ופרטי</p>
+  <ul>
+    <li>🌱 ספירת ימים נקיים ואסימונים על כל הישג</li>
+    <li>📝 צ'ק-אין יומי של דקה: איך עבר היום, דחפים, מצב רוח</li>
+    <li>📖 יומן בכתב, בקול ובווידאו</li>
+    <li>🤍 כפתור לרגעים קשים: תרגיל נשימה וחיוג מהיר לעזרה</li>
+    <li>🔒 בלי הרשמה. הכול נשמר רק בטלפון שלך</li>
+  </ul>
+  <div class="qrbox"><img src="qr.svg" alt=""></div>
+  <p class="scan">סרקו עם המצלמה של הטלפון</p>
+  <p class="url">nirdahan76-creator.github.io/yomanki</p>
+  <p class="small">מתאים לגמילה מסמים, אלכוהול, עישון, הימורים וכל התמכרות אחרת.<br>יומנקי אינו מחליף טיפול רפואי או נפשי. במצב חירום: מד"א 101, ער"ן 1201.</p>
+</div>
+
+<script>
+  const url = 'https://nirdahan76-creator.github.io/yomanki/';
+  const text = 'יומנקי: יומן החלמה חינמי ופרטי. ספירת ימים נקיים, צ\'ק-אין יומי ואסימונים. הכול נשמר רק בטלפון שלך.';
+  document.getElementById('waBtn').href = 'https://wa.me/?text=' + encodeURIComponent(text + '\n' + url);
+  document.getElementById('tgBtn').href = 'https://t.me/share/url?url=' + encodeURIComponent(url) + '&text=' + encodeURIComponent(text);
+  document.getElementById('copyBtn').onclick = async e => {
+    try { await navigator.clipboard.writeText(url); e.target.textContent = 'הקישור הועתק ✓'; }
+    catch { prompt('העתיקו את הקישור:', url); }
+  };
+</script>
+</body>
+</html>
