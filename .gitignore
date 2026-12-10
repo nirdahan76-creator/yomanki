@@ -1,0 +1,7 @@
+*.keystore
+*.jks
+signing-key-info.txt
+*.zip
+*.aab
+*.apk
+.DS_Store

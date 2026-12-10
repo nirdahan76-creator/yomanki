@@ -240,6 +240,7 @@ function renderOnboarding() {
       </label>
       <button class="btn block" id="oGo">מתחילים 🌱</button>
     </div>
+    <p class="muted small center">יומנקי היא כלי תומך ולא מחליפה טיפול מקצועי. · <a href="privacy.html">מדיניות פרטיות</a></p>
   </div>`;
   $('#oGo').onclick = async () => {
     const name = $('#oName').value.trim();
@@ -748,6 +749,7 @@ function openSettings() {
     <button class="btn light block" id="sExport">⬇️ גיבוי (קובץ JSON, בלי קבצי קול/וידאו)</button>
     <button class="btn danger block" id="sWipe" style="margin-top:8px">מחיקת כל המידע</button>
     <button class="btn ghost block" data-close style="margin-top:8px">סגירה</button>
+    <p class="muted small center" style="margin-top:16px">יומנקי היא כלי תומך לתיעוד אישי ולא מחליפה טיפול מקצועי. במצב חירום: מד"א 101, ער"ן 1201.<br><a href="privacy.html">מדיניות פרטיות</a></p>
   `, card => {
     $('#sSave', card).onclick = () => {
       const newDate = $('#sDate', card).value || profile.cleanDate;
