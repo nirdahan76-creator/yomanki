@@ -746,7 +746,12 @@ function openSettings() {
     <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
     <h3>🔒 נעילה בקוד</h3>
     ${lockCfg() ? `
-      <p class="muted small">הנעילה פעילה. האפליקציה תבקש את הקוד בכל פתיחה, ואחרי דקה ברקע.</p>
+      <p class="muted small">הנעילה פעילה. האפליקציה תבקש את הקוד בכל פתיחה ובכל חזרה מהרקע.</p>
+      <label>נעילה כשיוצאים מהאפליקציה
+        <select id="sLockAfter">
+          ${[[0, 'מיד'], [60, 'אחרי דקה'], [300, 'אחרי 5 דקות']].map(([v, t]) => `<option value="${v}" ${(lockCfg().after ?? 0) === v ? 'selected' : ''}>${t}</option>`).join('')}
+        </select>
+      </label>
       <div class="row"><button class="btn light" id="sPinChange">שינוי קוד</button><button class="btn ghost" id="sPinOff">ביטול הנעילה</button></div>
       <div id="bioRow"></div>` : `
       <p class="muted small">קוד בן 4 ספרות שיידרש בכל פתיחה, כדי שמי שלוקח את הטלפון לא יוכל לקרוא את היומן. שימו לב: המידע נשמר רק בטלפון, ולכן אין דרך לשחזר קוד שנשכח.</p>
@@ -814,6 +819,7 @@ function openSettings() {
     };
     $('#sPinOn', card)?.addEventListener('click', setupPin);
     renderBioRow($('#bioRow', card));
+    $('#sLockAfter', card)?.addEventListener('change', e => { LS.set('lock', { ...lockCfg(), after: +e.target.value }); toast('נשמר'); });
     $('#sPinChange', card)?.addEventListener('click', () => verifyPinThen('הקלד/י את הקוד הנוכחי', setupPin));
     $('#sPinOff', card)?.addEventListener('click', () => verifyPinThen('הקלד/י את הקוד כדי לבטל את הנעילה', () => {
       localStorage.removeItem('yomanki_lock'); closeModal(); toast('הנעילה בוטלה');
@@ -830,9 +836,10 @@ async function wipeAll() {
 }
 
 /* ---------- נעילה בקוד ---------- */
-const LOCK_AFTER_MS = 60 * 1000; // ננעל אחרי דקה ברקע
 const lockCfg = () => LS.get('lock');
+const lockAfterMs = () => (lockCfg()?.after ?? 0) * 1000; // 0 = ננעל מיד כשהאפליקציה יוצאת לרקע
 let hiddenAt = 0;
+let bioBusy = false; // חלון זיהוי הפנים/האצבע של המערכת יכול להסתיר את הדף לרגע
 let activePad = null;
 
 async function hashPin(pin, salt) {
@@ -981,6 +988,7 @@ async function bioAvailable() {
 }
 
 async function bioEnroll() {
+  bioBusy = true;
   try {
     const cred = await navigator.credentials.create({ publicKey: {
       challenge: crypto.getRandomValues(new Uint8Array(32)),
@@ -995,13 +1003,14 @@ async function bioEnroll() {
   } catch (e) {
     console.warn('bio enroll failed', e);
     return false;
-  }
+  } finally { setTimeout(() => { bioBusy = false; }, 800); }
 }
 
 /* מבקש אימות מהמכשיר ובודק שהאתגר שלנו חזר ושבוצע אימות ביומטרי (דגל UV) */
 async function bioVerify() {
   const id = lockCfg()?.bio;
   if (!id) return false;
+  bioBusy = true;
   try {
     const challenge = crypto.getRandomValues(new Uint8Array(32));
     const a = await navigator.credentials.get({ publicKey: {
@@ -1013,7 +1022,7 @@ async function bioVerify() {
     return client.type === 'webauthn.get' && client.challenge === b64u(challenge) && (flags & 0x04) !== 0;
   } catch {
     return false;
-  }
+  } finally { setTimeout(() => { bioBusy = false; }, 800); }
 }
 
 async function renderBioRow(host) {
@@ -1038,11 +1047,19 @@ async function renderBioRow(host) {
   };
 }
 
-document.addEventListener('visibilitychange', () => {
-  if (!profile || !lockCfg()) return;
-  if (document.hidden) hiddenAt = Date.now();
-  else if (hiddenAt && Date.now() - hiddenAt > LOCK_AFTER_MS) showLock();
-});
+function onLeave() {
+  if (!profile || !lockCfg() || bioBusy || $('#lock')) return;
+  hiddenAt = Date.now();
+  if (lockAfterMs() === 0) showLock(); // נועל מיד, כך שגם תמונת המצב במחליף האפליקציות מוסתרת
+}
+function onReturn() {
+  if (!profile || !lockCfg() || bioBusy) return;
+  if (hiddenAt && Date.now() - hiddenAt >= lockAfterMs()) showLock();
+  hiddenAt = 0;
+}
+document.addEventListener('visibilitychange', () => document.hidden ? onLeave() : onReturn());
+window.addEventListener('pagehide', onLeave);
+window.addEventListener('pageshow', e => { if (e.persisted) onReturn(); });
 
 /* ---------- תזכורת יומית ---------- */
 const APP_URL = location.origin + location.pathname.replace(/index\.html$/, '');
