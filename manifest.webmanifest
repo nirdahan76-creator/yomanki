@@ -1,0 +1,12 @@
+{
+  "name": "יומנקי",
+  "short_name": "יומנקי",
+  "description": "יומן החלמה אישי — כתיבה, קול ווידאו, צ'ק-אין יומי ואסימונים",
+  "lang": "he",
+  "dir": "rtl",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f6f3ee",
+  "theme_color": "#2f7d6d",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
