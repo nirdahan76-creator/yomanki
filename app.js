@@ -265,6 +265,7 @@ async function renderHome() {
   const today = stats.checkinList.find(c => c.date === dkey());
   const aff = AFFIRMATIONS[(days + new Date().getDate()) % AFFIRMATIONS.length];
   const hour = new Date().getHours();
+  const due = !!(profile.reminderOn || profile.reminderCal) && msUntilReminder() <= 0;
   const hello = hour < 12 ? 'בוקר טוב' : hour < 17 ? 'צהריים טובים' : hour < 21 ? 'ערב טוב' : 'לילה טוב';
 
   $('#view').innerHTML = `
@@ -288,10 +289,11 @@ async function renderHome() {
         <div class="muted">יום: ${today.day}/10 · אנרגיה: ${today.energy}/10 · מחשבות על ${esc(addictionShort())}: ${today.craving}/10</div>
         <button class="btn light block" style="margin-top:10px" data-go="checkin">עריכה</button>
       </div>` : `
-      <div class="card">
-        <h3>📝 איך היה היום?</h3>
+      <div class="card ${due ? 'warm' : ''}">
+        <h3>${due ? "⏰ הגיע הזמן לצ'ק-אין" : '📝 איך היה היום?'}</h3>
         <p class="muted">דקה אחת של צ'ק-אין עוזרת לראות את ההתקדמות לאורך זמן.${stats.currentCheckinStreak ? ` רצף נוכחי: 🔥 ${stats.currentCheckinStreak}` : ''}</p>
         <button class="btn block" data-go="checkin">לצ'ק-אין היומי</button>
+        ${!profile.reminderOn && !profile.reminderCal ? '<button class="del" id="setRem" style="margin-top:10px">⏰ להגדיר תזכורת יומית</button>' : ''}
       </div>`}
 
     <h2 style="margin-top:20px">כתיבה ביומן</h2>
@@ -302,7 +304,11 @@ async function renderHome() {
     </div>
 
     ${profile.bestStreak > days ? `<p class="muted center" style="margin-top:18px">השיא שלך: ${profile.bestStreak} ימים. כל יום מקרב אותך אליו 💚</p>` : ''}
+
+    <button class="btn ghost block" id="shareBtn" style="margin-top:22px">💚 שיתוף יומנקי עם מישהו שזה יכול לעזור לו</button>
   `;
+  $('#shareBtn').onclick = openShare;
+  $('#setRem')?.addEventListener('click', openSettings);
   $$('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
   $$('[data-compose]').forEach(b => b.onclick = () => { composeMode = b.dataset.compose; go('journal'); });
 
@@ -729,6 +735,14 @@ function openSettings() {
     </label>
     <button class="btn block" id="sSave">שמירה</button>
     <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
+    <h3>⏰ תזכורת יומית לצ'ק-אין</h3>
+    <label class="field">שעת התזכורת<input type="time" id="sRemTime" value="${reminderTime()}"></label>
+    <label class="check"><input type="checkbox" id="sRemDiscreet" ${profile.reminderDiscreet ? 'checked' : ''}> נוסח דיסקרטי <span class="muted">(בלי שם האפליקציה, אם אחרים רואים את הטלפון)</span></label>
+    <button class="btn block" id="sRemCal" style="margin-top:12px">📅 הוספת תזכורת ליומן של הטלפון</button>
+    <p class="muted small">הדרך הכי אמינה: היומן של הטלפון יזכיר לך כל יום בשעה שבחרת, גם כשהאפליקציה סגורה. אם שינית שעה, אפשר למחוק את האירוע הקודם מהיומן ולהוסיף מחדש.</p>
+    <button class="btn light block" id="sRemNotif">🔔 ${profile.reminderOn ? 'כיבוי התראות מהאפליקציה' : 'הפעלת התראות מהאפליקציה'}</button>
+    <p class="muted small">התראות מהאפליקציה מגיעות כשהיא פתוחה או ברקע (באנדרואיד לפעמים גם כשהיא סגורה). באייפון צריך קודם להתקין אותה למסך הבית.</p>
+    <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
     <h3>המידע שלך</h3>
     <p class="muted small">כל המידע נשמר רק במכשיר הזה ולא נשלח לשום מקום. מחיקת נתוני הדפדפן תמחק גם אותו — כדאי לגבות מדי פעם.</p>
     <button class="btn light block" id="sExport">⬇️ גיבוי (קובץ JSON, בלי קבצי קול/וידאו)</button>
@@ -746,6 +760,37 @@ function openSettings() {
       LS.set('profile', profile);
       closeModal(); toast('נשמר'); go(tab);
     };
+    const readReminderForm = () => {
+      profile.reminderTime = $('#sRemTime', card).value || '21:00';
+      profile.reminderDiscreet = $('#sRemDiscreet', card).checked;
+      LS.set('profile', profile);
+      syncReminderConfig(); scheduleReminder();
+    };
+    $('#sRemTime', card).onchange = readReminderForm;
+    $('#sRemDiscreet', card).onchange = readReminderForm;
+    $('#sRemCal', card).onclick = () => {
+      readReminderForm();
+      downloadICS();
+      profile.reminderCal = true; LS.set('profile', profile);
+      toast('פתח/י את הקובץ ואשר/י הוספה ליומן');
+    };
+    $('#sRemNotif', card).onclick = async () => {
+      readReminderForm();
+      if (profile.reminderOn) {
+        profile.reminderOn = false;
+      } else {
+        if (!('Notification' in window) || !navigator.serviceWorker) return toast('הדפדפן לא תומך בהתראות. אפשר להשתמש בתזכורת ביומן 📅');
+        const perm = await Notification.requestPermission();
+        if (perm !== 'granted') return toast('ההתראות לא אושרו. אפשר לאשר בהגדרות הטלפון');
+        profile.reminderOn = true;
+        registerPeriodic();
+        notify('התראות הופעלו ✓', `נזכיר לך כל יום ב-${reminderTime()}.`);
+      }
+      LS.set('profile', profile);
+      syncReminderConfig(); scheduleReminder();
+      $('#sRemNotif', card).textContent = '🔔 ' + (profile.reminderOn ? 'כיבוי התראות מהאפליקציה' : 'הפעלת התראות מהאפליקציה');
+      toast(profile.reminderOn ? 'התראות הופעלו' : 'התראות כובו');
+    };
     $('#sExport', card).onclick = async () => {
       const entries = (await DB.all('entries')).map(({ blob, ...e }) => e);
       const data = { app: 'yomanki', exportedAt: new Date().toISOString(), profile, checkins: await DB.all('checkins'), entries };
@@ -758,6 +803,107 @@ function openSettings() {
       await DB.clear('entries'); await DB.clear('checkins');
       Object.keys(localStorage).filter(k => k.startsWith('yomanki_')).forEach(k => localStorage.removeItem(k));
       profile = null; closeModal(); renderOnboarding();
+    };
+  });
+}
+
+/* ---------- תזכורת יומית ---------- */
+const APP_URL = location.origin + location.pathname.replace(/index\.html$/, '');
+let reminderTimer = null;
+const reminderTime = () => profile?.reminderTime || '21:00';
+const reminderText = () => profile?.reminderDiscreet
+  ? { title: 'זמן ליומן ✍️', body: 'כמה דקות לעצמך.' }
+  : { title: "יומנקי · צ'ק-אין יומי 📝", body: "איך עבר היום? דקה אחת של צ'ק-אין." };
+const msUntilReminder = () => {
+  const [h, m] = reminderTime().split(':').map(Number);
+  const t = new Date(); t.setHours(h, m, 0, 0);
+  return t - Date.now();
+};
+
+/* ההגדרות נשמרות גם ב-Cache כדי שה-Service Worker יוכל לקרוא אותן */
+async function syncReminderConfig(patch = {}) {
+  if (!('caches' in window)) return;
+  const c = await caches.open('yomanki-config');
+  const old = await c.match('reminder').then(r => r ? r.json() : {}).catch(() => ({}));
+  const cfg = { ...old, on: !!profile?.reminderOn, time: reminderTime(), ...reminderText(), url: APP_URL + '?tab=checkin', ...patch };
+  await c.put('reminder', new Response(JSON.stringify(cfg)));
+}
+
+async function notify(title, body) {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  const reg = await navigator.serviceWorker?.getRegistration();
+  const opts = { body, icon: 'icon.svg', badge: 'icon.svg', tag: 'daily-checkin', data: { url: APP_URL + '?tab=checkin' } };
+  if (reg) reg.showNotification(title, opts); else new Notification(title, opts);
+}
+
+/* בזמן שהאפליקציה פתוחה או ברקע — טיימר לשעת התזכורת הבאה */
+function scheduleReminder() {
+  clearTimeout(reminderTimer);
+  if (!profile?.reminderOn) return;
+  let ms = msUntilReminder();
+  if (ms <= 0) ms += DAY;
+  reminderTimer = setTimeout(async () => {
+    const done = await DB.get('checkins', dkey());
+    const cfg = await caches.open('yomanki-config').then(c => c.match('reminder')).then(r => r?.json()).catch(() => null);
+    if (!done && cfg?.lastNotified !== dkey()) {
+      const { title, body } = reminderText();
+      await notify(title, body);
+      syncReminderConfig({ lastNotified: dkey() });
+    }
+    scheduleReminder();
+  }, Math.min(ms, 2 ** 31 - 1));
+}
+
+/* אנדרואיד (Chrome, אפליקציה מותקנת): בדיקה תקופתית ברקע גם כשהאפליקציה סגורה */
+async function registerPeriodic() {
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    if (!('periodicSync' in reg)) return;
+    const st = await navigator.permissions.query({ name: 'periodic-background-sync' });
+    if (st.state === 'granted') await reg.periodicSync.register('daily-checkin', { minInterval: 60 * 60 * 1000 });
+  } catch { /* לא נתמך */ }
+}
+
+/* אירוע חוזר ביומן הטלפון — עובד באייפון ובאנדרואיד בלי שרת */
+function downloadICS() {
+  const [h, m] = reminderTime().split(':');
+  const d = new Date();
+  const ds = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
+  const { title, body } = reminderText();
+  const icsEsc = s => s.replace(/([,;\\])/g, '\\$1');
+  const url = APP_URL + '?tab=checkin';
+  const lines = [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Yomanki//HE', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+    'BEGIN:VEVENT',
+    `UID:yomanki-daily-${Date.now()}@yomanki`,
+    `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').split('.')[0]}Z`,
+    `DTSTART:${ds}T${h}${m}00`, 'DURATION:PT5M', 'RRULE:FREQ=DAILY',
+    `SUMMARY:${icsEsc(title)}`, `DESCRIPTION:${icsEsc(body)}\\n${url}`, `URL:${url}`,
+    'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsEsc(title)}`, 'TRIGGER:PT0M', 'END:VALARM',
+    'END:VEVENT', 'END:VCALENDAR',
+  ];
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' }));
+  a.download = 'yomanki-reminder.ics';
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+/* ---------- שיתוף ---------- */
+const SHARE_TEXT = "יומנקי: יומן החלמה אישי עם כתיבה, קול ווידאו, צ'ק-אין יומי ואסימונים על כל הישג. חינם, וכל המידע נשאר רק בטלפון 🌱";
+function openShare() {
+  const full = `${SHARE_TEXT}\n${APP_URL}`;
+  openModal(`
+    <div class="center"><div style="font-size:48px">💚</div><h2>שיתוף יומנקי</h2>
+    <p class="muted">מכירים מישהו שזה יכול לעזור לו? שלחו לו את הקישור.<br>המידע שלך לא נשלח, רק הקישור לאפליקציה.</p></div>
+    <a class="call" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(full)}"><span>🟢 וואטסאפ</span><span>שליחה</span></a>
+    <a class="call" target="_blank" rel="noopener" href="https://t.me/share/url?url=${encodeURIComponent(APP_URL)}&text=${encodeURIComponent(SHARE_TEXT)}"><span>✈️ טלגרם</span><span>שליחה</span></a>
+    ${navigator.share ? '<button class="btn light block" id="shNative" style="margin-top:8px">📤 אפליקציה אחרת…</button>' : ''}
+    <button class="btn ghost block" id="shCopy" style="margin-top:8px">🔗 העתקת הקישור</button>
+    <button class="btn block" data-close style="margin-top:8px">סגירה</button>
+  `, card => {
+    $('#shNative', card)?.addEventListener('click', () => navigator.share({ title: 'יומנקי', text: SHARE_TEXT, url: APP_URL }).catch(() => {}));
+    $('#shCopy', card).onclick = async () => {
+      try { await navigator.clipboard.writeText(full); toast('הקישור הועתק'); } catch { prompt('העתיקו את הקישור:', APP_URL); }
     };
   });
 }
@@ -807,8 +953,13 @@ $('#sosBtn').onclick = openSOS;
 
 async function start() {
   showChrome(true);
-  go('home');
+  const want = new URLSearchParams(location.search).get('tab');
+  if (want) history.replaceState(null, '', location.pathname);
+  go(['home', 'journal', 'checkin', 'tokens', 'insights'].includes(want) ? want : 'home');
   setTimeout(checkNewTokens, 600);
+  syncReminderConfig();
+  scheduleReminder();
+  if (profile.reminderOn) registerPeriodic();
 }
 
 (async () => {
