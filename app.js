@@ -314,6 +314,7 @@ async function renderHome() {
   $$('[data-compose]').forEach(b => b.onclick = () => { composeMode = b.dataset.compose; go('journal'); });
 
   const tick = () => {
+    if (!profile) return;
     const ms = Date.now() - cleanStart();
     const h = Math.floor(ms / 3600000) % 24, m = Math.floor(ms / 60000) % 60, s = Math.floor(ms / 1000) % 60;
     const el = $('#clock'); if (el) el.textContent = `${days} ימים · ${pad(h)}:${pad(m)}:${pad(s)}`;
@@ -839,7 +840,13 @@ async function wipeAll() {
 const lockCfg = () => LS.get('lock');
 const lockAfterMs = () => (lockCfg()?.after ?? 0) * 1000; // 0 = ננעל מיד כשהאפליקציה יוצאת לרקע
 let hiddenAt = 0;
-let bioBusy = false; // חלון זיהוי הפנים/האצבע של המערכת יכול להסתיר את הדף לרגע
+// חלון זיהוי הפנים/האצבע של המערכת יכול להסתיר את הדף לרגע, ואז לא נועלים.
+// מוגבל בזמן: באייפון בקשה שלא הוצגה יכולה להישאר תלויה ולא להסתיים לעולם.
+let bioCall = null; // { ctrl, at }
+let bioDoneAt = 0;
+const bioBusy = () => (bioCall && Date.now() - bioCall.at < 20000) || Date.now() - bioDoneAt < 800;
+function bioStart() { bioCall?.ctrl.abort(); bioCall = { ctrl: new AbortController(), at: Date.now() }; return bioCall.ctrl.signal; }
+function bioEnd() { bioCall?.ctrl.abort(); bioCall = null; bioDoneAt = Date.now(); }
 let activePad = null;
 
 async function hashPin(pin, salt) {
@@ -897,6 +904,7 @@ function showLock(onUnlock) {
   document.body.appendChild(el);
   const unlock = () => {
     LS.set('lockFails', { n: 0, until: 0 });
+    if (bioCall) bioEnd(); // מבטל בקשת זיהוי שעדיין תלויה
     el.remove(); activePad = null;
     onUnlock?.();
   };
@@ -988,9 +996,9 @@ async function bioAvailable() {
 }
 
 async function bioEnroll() {
-  bioBusy = true;
+  const signal = bioStart();
   try {
-    const cred = await navigator.credentials.create({ publicKey: {
+    const cred = await navigator.credentials.create({ signal, publicKey: {
       challenge: crypto.getRandomValues(new Uint8Array(32)),
       rp: { name: 'יומנקי', id: location.hostname },
       user: { id: crypto.getRandomValues(new Uint8Array(16)), name: 'yomanki', displayName: 'יומנקי' },
@@ -1003,17 +1011,17 @@ async function bioEnroll() {
   } catch (e) {
     console.warn('bio enroll failed', e);
     return false;
-  } finally { setTimeout(() => { bioBusy = false; }, 800); }
+  } finally { bioEnd(); }
 }
 
 /* מבקש אימות מהמכשיר ובודק שהאתגר שלנו חזר ושבוצע אימות ביומטרי (דגל UV) */
 async function bioVerify() {
   const id = lockCfg()?.bio;
   if (!id) return false;
-  bioBusy = true;
+  const signal = bioStart();
   try {
     const challenge = crypto.getRandomValues(new Uint8Array(32));
-    const a = await navigator.credentials.get({ publicKey: {
+    const a = await navigator.credentials.get({ signal, publicKey: {
       challenge, rpId: location.hostname, userVerification: 'required', timeout: 60000,
       allowCredentials: [{ type: 'public-key', id: unb64u(id), transports: ['internal'] }],
     } });
@@ -1022,7 +1030,7 @@ async function bioVerify() {
     return client.type === 'webauthn.get' && client.challenge === b64u(challenge) && (flags & 0x04) !== 0;
   } catch {
     return false;
-  } finally { setTimeout(() => { bioBusy = false; }, 800); }
+  } finally { bioEnd(); }
 }
 
 async function renderBioRow(host) {
@@ -1048,12 +1056,12 @@ async function renderBioRow(host) {
 }
 
 function onLeave() {
-  if (!profile || !lockCfg() || bioBusy || $('#lock')) return;
+  if (!profile || !lockCfg() || bioBusy() || $('#lock')) return;
   hiddenAt = Date.now();
   if (lockAfterMs() === 0) showLock(); // נועל מיד, כך שגם תמונת המצב במחליף האפליקציות מוסתרת
 }
 function onReturn() {
-  if (!profile || !lockCfg() || bioBusy) return;
+  if (!profile || !lockCfg() || bioBusy()) return;
   if (hiddenAt && Date.now() - hiddenAt >= lockAfterMs()) showLock();
   hiddenAt = 0;
 }
