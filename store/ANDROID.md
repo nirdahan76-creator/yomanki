@@ -13,7 +13,7 @@
 2. להדביק את הכתובת: `https://nirdahan76-creator.github.io/yomanki/` וללחוץ Start.
 3. ללחוץ **Package For Stores**, ואז **Android** → **Generate Package**.
 4. במסך ההגדרות לשנות רק את:
-   - **Package ID:** `io.github.nirdahan76creator.yomanki` (קבוע לתמיד, לא ניתן לשנות אחר כך)
+   - **Package ID:** `io.github.nirdahan76_creator.yomanki` (קבוע לתמיד, לא ניתן לשנות אחר כך)
    - **App name:** `יומנקי · יומן החלמה`
    - **Short name:** `יומנקי`
    - **Signing key:** להשאיר "Create new"
@@ -24,9 +24,15 @@
 **בלעדיהם אי אפשר לעדכן את האפליקציה לעולם.** לשמור עותק במקום בטוח (למשל מנהל סיסמאות או כונן גיבוי),
 ולא להעלות אותם ל-GitHub ולא לשלוח לאף אחד.
 
-## שלב 3: חיבור האתר לאפליקציה (אני עושה)
-ב-ZIP יש קובץ בשם `assetlinks.json`. כשתגיד/י לי איפה שמרת את ה-ZIP, אעלה את הקובץ הזה לאתר.
+## שלב 3: חיבור האתר לאפליקציה (בוצע)
+הקובץ `assetlinks.json` מה-ZIP הועלה לשורש הדומיין, במאגר הנפרד `nirdahan76-creator/nirdahan76-creator.github.io`:
+https://nirdahan76-creator.github.io/.well-known/assetlinks.json
 הוא מאשר לאנדרואיד שהאפליקציה והאתר שייכים לאותו בעלים. בלעדיו תופיע שורת כתובת בראש האפליקציה.
+
+**צעד נוסף אחרי ההעלאה הראשונה ל-Play Console:** גוגל חותמת מחדש את האפליקציה במפתח משלה (Play App Signing).
+ב-Play Console: **Test and release → App integrity → App signing**, להעתיק את **SHA-256 certificate fingerprint**
+של "App signing key certificate", ולהוסיף אותו לרשימה `sha256_cert_fingerprints` בקובץ assetlinks.json (לצד הקיים).
+בלי זה, מי שמוריד מהחנות יראה שורת כתובת בראש האפליקציה.
 
 ## שלב 4: העלאה ל-Play Console
 1. **Create app** → שם: יומנקי · יומן החלמה, שפה: עברית, App, Free.

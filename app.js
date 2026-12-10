@@ -1193,7 +1193,7 @@ function celebrate(tokens) {
 
 /* ---------- בקשה לדרג בחנות ---------- */
 // מוצגת רק למי שהתקין מ-Google Play, פעם אחת אחרי אסימון של שבוע (ושוב לכל היותר פעם אחת אם ביקשו "אחר כך").
-const PLAY_ID = 'io.github.nirdahan76creator.yomanki';
+const PLAY_ID = 'io.github.nirdahan76_creator.yomanki';
 const PLAY_URL = `https://play.google.com/store/apps/details?id=${PLAY_ID}`;
 if (document.referrer.startsWith('android-app://' + PLAY_ID)) LS.set('src', 'play');
 const fromPlay = () => LS.get('src') === 'play';
