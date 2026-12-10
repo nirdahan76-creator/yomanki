@@ -900,7 +900,7 @@ function showLock(onUnlock) {
     pinPad(el, {
       title: 'יומנקי נעולה 🔒',
       sub: wait > 0 ? `יותר מדי ניסיונות. אפשר לנסות שוב בעוד ${wait} שניות.` : 'הקלד/י את הקוד שלך',
-      footer: (lockCfg()?.bio ? '<button class="btn light block" id="bioBtn" style="margin-top:22px">👆 פתיחה בטביעת אצבע</button>' : '')
+      footer: (lockCfg()?.bio ? '<button class="btn light block" id="bioBtn" style="margin-top:22px">👆 פתיחה בטביעת אצבע/זיהוי פנים</button>' : '')
         + '<button class="del" id="forgot" style="margin-top:18px">שכחתי את הקוד</button>',
       onComplete: async pin => {
         const s = LS.get('lockFails', { n: 0, until: 0 });
@@ -1019,18 +1019,18 @@ async function bioVerify() {
 async function renderBioRow(host) {
   if (!host) return;
   if (!(await bioAvailable())) {
-    host.innerHTML = '<p class="muted small" style="margin-top:10px">פתיחה בטביעת אצבע לא זמינה במכשיר או בדפדפן הזה.</p>';
+    host.innerHTML = '<p class="muted small" style="margin-top:10px">פתיחה בטביעת אצבע/זיהוי פנים לא זמינה במכשיר או בדפדפן הזה.</p>';
     return;
   }
   const on = !!lockCfg()?.bio;
-  host.innerHTML = `<button class="btn ${on ? 'ghost' : 'light'} block" id="sBio" style="margin-top:10px">👆 ${on ? 'ביטול פתיחה בטביעת אצבע' : 'הפעלת פתיחה בטביעת אצבע'}</button>
-    <p class="muted small">${on ? 'אפשר לפתוח בטביעת אצבע (או בזיהוי פנים). הקוד תמיד נשאר כגיבוי.' : 'במקום להקליד קוד בכל פעם. הקוד נשאר כגיבוי.'}</p>`;
+  host.innerHTML = `<button class="btn ${on ? 'ghost' : 'light'} block" id="sBio" style="margin-top:10px">👆 ${on ? 'ביטול פתיחה בטביעת אצבע/זיהוי פנים' : 'הפעלת פתיחה בטביעת אצבע/זיהוי פנים'}</button>
+    <p class="muted small">${on ? 'אפשר לפתוח בטביעת אצבע או בזיהוי פנים. הקוד תמיד נשאר כגיבוי.' : 'במקום להקליד קוד בכל פעם. הקוד נשאר כגיבוי.'}</p>`;
   $('#sBio', host).onclick = async () => {
     if (on) {
       const { bio, ...rest } = lockCfg(); LS.set('lock', rest);
-      toast('פתיחה בטביעת אצבע בוטלה');
+      toast('פתיחה בטביעת אצבע/זיהוי פנים בוטלה');
     } else if (await bioEnroll()) {
-      toast('פתיחה בטביעת אצבע הופעלה 👆');
+      toast('פתיחה בטביעת אצבע/זיהוי פנים הופעלה 👆');
     } else {
       return toast('לא הצלחנו להפעיל. נסה/י שוב');
     }
