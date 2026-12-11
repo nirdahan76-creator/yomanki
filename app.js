@@ -7,51 +7,73 @@ const DAY = 86400000;
 const pad = n => String(n).padStart(2, '0');
 const dkey = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const parseKey = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
-const fmtDate = d => new Date(d).toLocaleDateString('he-IL', { day: 'numeric', month: 'long', year: 'numeric' });
-const fmtTime = d => new Date(d).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+/* ---------- שפה ----------
+   עברית היא ברירת המחדל. אנגלית רק אם המשתמש בחר בה בהגדרות, או אם שפת הטלפון היא אנגלית. */
+const LANG = (() => {
+  try { const v = JSON.parse(localStorage.getItem('yomanki_lang')); if (v === 'he' || v === 'en') return v; } catch { /* אין בחירה שמורה */ }
+  return /^en\b/i.test(navigator.language || '') ? 'en' : 'he';
+})();
+const HE = LANG === 'he';
+const L = (he, en) => HE ? he : en;
+const LOCALE = HE ? 'he-IL' : (/^en\b/i.test(navigator.language || '') ? navigator.language : 'en-US');
+const IN_ISRAEL = HE || (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone === 'Asia/Jerusalem'; } catch { return false; } })();
+const PRIVACY_URL = HE ? 'privacy.html' : 'privacy-en.html';
+const nDays = n => HE ? (n === 1 ? 'יום' : 'ימים') : (n === 1 ? 'day' : 'days');
+document.documentElement.lang = LANG;
+document.documentElement.dir = HE ? 'rtl' : 'ltr';
+
+const fmtDate = d => new Date(d).toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' });
+const fmtTime = d => new Date(d).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
+
 /* ---------- תוכן ---------- */
-const ADDICTIONS = {
+const ADDICTIONS = HE ? {
   drugs: { label: 'סמים', short: 'סמים' },
   alcohol: { label: 'אלכוהול', short: 'אלכוהול' },
   smoking: { label: 'עישון', short: 'עישון' },
   gambling: { label: 'הימורים', short: 'הימורים' },
   other: { label: 'התמכרות אחרת', short: 'ההתמכרות' },
+} : {
+  drugs: { label: 'Drugs', short: 'drugs' },
+  alcohol: { label: 'Alcohol', short: 'alcohol' },
+  smoking: { label: 'Smoking', short: 'smoking' },
+  gambling: { label: 'Gambling', short: 'gambling' },
+  other: { label: 'Another addiction', short: 'the addiction' },
 };
 
 const MILESTONES = [
-  { d: 1, name: 'יום ראשון', coin: '24<br>שעות', color: '#7fb3a6' },
-  { d: 3, name: '3 ימים', coin: '3<br>ימים', color: '#5aa58f' },
-  { d: 7, name: 'שבוע', coin: 'שבוע', color: '#3f9a86' },
-  { d: 14, name: 'שבועיים', coin: '2<br>שבועות', color: '#2f7d6d' },
-  { d: 21, name: '3 שבועות', coin: '3<br>שבועות', color: '#4a8fc2' },
-  { d: 30, name: 'חודש', coin: 'חודש', color: '#3c6fb0' },
-  { d: 60, name: 'חודשיים', coin: '2<br>חודשים', color: '#6a5bb5' },
-  { d: 90, name: '3 חודשים', coin: '90<br>יום', color: '#8a4fb0' },
-  { d: 120, name: '4 חודשים', coin: '4<br>חודשים', color: '#b04f9a' },
-  { d: 180, name: 'חצי שנה', coin: 'חצי<br>שנה', color: '#c4524a' },
-  { d: 270, name: '9 חודשים', coin: '9<br>חודשים', color: '#d4703a' },
-  { d: 365, name: 'שנה!', coin: 'שנה', color: '#d9a02b' },
-  { d: 545, name: 'שנה וחצי', coin: '1.5<br>שנים', color: '#c9a227' },
-  { d: 730, name: 'שנתיים', coin: '2<br>שנים', color: '#b8952a' },
-  { d: 1095, name: '3 שנים', coin: '3<br>שנים', color: '#a8892a' },
-  { d: 1825, name: '5 שנים', coin: '5<br>שנים', color: '#8f7a2e' },
-  { d: 3650, name: '10 שנים', coin: '10<br>שנים', color: '#5e5326' },
+  { d: 1, name: L('יום ראשון', 'First day'), coin: L('24<br>שעות', '24<br>hours'), color: '#7fb3a6' },
+  { d: 3, name: L('3 ימים', '3 days'), coin: L('3<br>ימים', '3<br>days'), color: '#5aa58f' },
+  { d: 7, name: L('שבוע', 'One week'), coin: L('שבוע', '1<br>week'), color: '#3f9a86' },
+  { d: 14, name: L('שבועיים', 'Two weeks'), coin: L('2<br>שבועות', '2<br>weeks'), color: '#2f7d6d' },
+  { d: 21, name: L('3 שבועות', '3 weeks'), coin: L('3<br>שבועות', '3<br>weeks'), color: '#4a8fc2' },
+  { d: 30, name: L('חודש', 'One month'), coin: L('חודש', '1<br>month'), color: '#3c6fb0' },
+  { d: 60, name: L('חודשיים', 'Two months'), coin: L('2<br>חודשים', '2<br>months'), color: '#6a5bb5' },
+  { d: 90, name: L('3 חודשים', '3 months'), coin: L('90<br>יום', '90<br>days'), color: '#8a4fb0' },
+  { d: 120, name: L('4 חודשים', '4 months'), coin: L('4<br>חודשים', '4<br>months'), color: '#b04f9a' },
+  { d: 180, name: L('חצי שנה', 'Six months'), coin: L('חצי<br>שנה', '6<br>months'), color: '#c4524a' },
+  { d: 270, name: L('9 חודשים', '9 months'), coin: L('9<br>חודשים', '9<br>months'), color: '#d4703a' },
+  { d: 365, name: L('שנה!', 'One year!'), coin: L('שנה', '1<br>year'), color: '#d9a02b' },
+  { d: 545, name: L('שנה וחצי', 'A year and a half'), coin: L('1.5<br>שנים', '1.5<br>years'), color: '#c9a227' },
+  { d: 730, name: L('שנתיים', 'Two years'), coin: L('2<br>שנים', '2<br>years'), color: '#b8952a' },
+  { d: 1095, name: L('3 שנים', '3 years'), coin: L('3<br>שנים', '3<br>years'), color: '#a8892a' },
+  { d: 1825, name: L('5 שנים', '5 years'), coin: L('5<br>שנים', '5<br>years'), color: '#8f7a2e' },
+  { d: 3650, name: L('10 שנים', '10 years'), coin: L('10<br>שנים', '10<br>years'), color: '#5e5326' },
 ];
 
 const HABIT_TOKENS = [
-  { id: 'ci1', name: "צ'ק-אין ראשון", coin: '✔️', color: '#3f9a86', test: s => s.checkins >= 1 },
-  { id: 'st7', name: "7 צ'ק-אין ברצף", coin: '🔥7', color: '#e8a23a', test: s => s.bestCheckinStreak >= 7 },
-  { id: 'st30', name: "30 צ'ק-אין ברצף", coin: '🔥30', color: '#d4703a', test: s => s.bestCheckinStreak >= 30 },
-  { id: 'j1', name: 'רשומה ראשונה ביומן', coin: '✍️', color: '#4a8fc2', test: s => s.entries >= 1 },
-  { id: 'v1', name: 'קול או וידאו ראשון', coin: '🎙️', color: '#6a5bb5', test: s => s.media >= 1 },
-  { id: 'j25', name: '25 רשומות ביומן', coin: '📖25', color: '#8a4fb0', test: s => s.entries >= 25 },
-  { id: 'urge', name: 'עמדתי מול דחף חזק', coin: '💪', color: '#c4524a', test: s => s.strongUrgesResisted >= 1 },
-  { id: 'urge10', name: '10 דחפים שעברתי', coin: '🦁', color: '#b04f9a', test: s => s.strongUrgesResisted >= 10 },
+  { id: 'ci1', name: L("צ'ק-אין ראשון", 'First check-in'), coin: '✔️', color: '#3f9a86', test: s => s.checkins >= 1 },
+  { id: 'st7', name: L("7 צ'ק-אין ברצף", '7 check-ins in a row'), coin: '🔥7', color: '#e8a23a', test: s => s.bestCheckinStreak >= 7 },
+  { id: 'st30', name: L("30 צ'ק-אין ברצף", '30 check-ins in a row'), coin: '🔥30', color: '#d4703a', test: s => s.bestCheckinStreak >= 30 },
+  { id: 'j1', name: L('רשומה ראשונה ביומן', 'First journal entry'), coin: '✍️', color: '#4a8fc2', test: s => s.entries >= 1 },
+  { id: 'v1', name: L('קול או וידאו ראשון', 'First voice or video'), coin: '🎙️', color: '#6a5bb5', test: s => s.media >= 1 },
+  { id: 'j25', name: L('25 רשומות ביומן', '25 journal entries'), coin: '📖25', color: '#8a4fb0', test: s => s.entries >= 25 },
+  { id: 'urge', name: L('עמדתי מול דחף חזק', 'Rode out a strong urge'), coin: '💪', color: '#c4524a', test: s => s.strongUrgesResisted >= 1 },
+  { id: 'urge10', name: L('10 דחפים שעברתי', '10 urges overcome'), coin: '🦁', color: '#b04f9a', test: s => s.strongUrgesResisted >= 10 },
 ];
 
-const AFFIRMATIONS = [
+const AFFIRMATIONS = HE ? [
   'רק להיום. לא צריך לנצח את כל החיים — רק את היום הזה.',
   'כל יום נקי הוא הוכחה שאת/ה מסוגל/ת.',
   'הדחף הוא גל. הוא עולה, מגיע לשיא — ויורד. את/ה חזק/ה יותר מהגל.',
@@ -66,9 +88,24 @@ const AFFIRMATIONS = [
   'תהיה/י סבלני/ת עם עצמך. ריפוי לוקח זמן.',
   'מה שעשית אתמול לא מגדיר את מה שתעשה/י היום.',
   'יש אנשים שמחכים לגרסה הזאת שלך. וגם את/ה.',
+] : [
+  'Just for today. You don\'t have to win your whole life — only this day.',
+  'Every clean day is proof that you can.',
+  'An urge is a wave. It rises, peaks — and falls. You are stronger than the wave.',
+  'Recovery isn\'t a straight line. It\'s a direction.',
+  'It\'s okay to ask for help. That\'s strength, not weakness.',
+  'Your body is already starting to heal, even if you can\'t feel it yet.',
+  'You are not your addiction. You are the person who chooses again every day.',
+  'A small step today is a big change a year from now.',
+  'Yesterday is over. Tomorrow isn\'t here yet. You have today.',
+  'You can feel bad and still choose well.',
+  'Every time you said "no", you strengthened the "yes" to your life.',
+  'Be patient with yourself. Healing takes time.',
+  'What you did yesterday doesn\'t define what you\'ll do today.',
+  'There are people waiting for this version of you. And so are you.',
 ];
 
-const PROMPTS = [
+const PROMPTS = HE ? [
   'מה עזר לך היום להישאר בדרך?',
   'על מה את/ה מודה היום?',
   'מה הרגע הכי קשה היום, ואיך התמודדת איתו?',
@@ -78,17 +115,37 @@ const PROMPTS = [
   'מה מעורר אצלך דחף, ומה אפשר לעשות במקום?',
   'איך את/ה רוצה שהחיים שלך ייראו בעוד שנה?',
   'מה עשית היום רק בשביל עצמך?',
+] : [
+  'What helped you stay on track today?',
+  'What are you grateful for today?',
+  'What was the hardest moment today, and how did you handle it?',
+  'What would you tell yourself on day one?',
+  'What has changed in you since you started?',
+  'Who helped you this week? What would you like to tell them?',
+  'What triggers an urge for you, and what could you do instead?',
+  'How do you want your life to look a year from now?',
+  'What did you do today just for yourself?',
 ];
 
+/* הערכים נשמרים בעברית (כך נשמרו תמיד), והתווית מוצגת בשפת הממשק */
 const HELPERS = ['פגישה / קבוצת תמיכה', 'שיחה עם חבר/ה', 'ספורט', 'מדיטציה / נשימות', 'עבודה', 'משפחה', 'יצירה / תחביב', 'טבע / הליכה', 'שינה טובה', 'טיפול'];
+const HELPERS_EN = ['Meeting / support group', 'Talking to a friend', 'Exercise', 'Meditation / breathing', 'Work', 'Family', 'Creativity / hobby', 'Nature / a walk', 'Good sleep', 'Therapy'];
+const helperLabel = h => { if (HE) return h; const i = HELPERS.indexOf(h); return i < 0 ? h : HELPERS_EN[i]; };
 
-const QUESTIONS = [
+const QUESTIONS = HE ? [
   { k: 'day', q: 'איך עבר היום?', lo: 'קשה מאוד', hi: 'מצוין', emo: ['😣', '😟', '😕', '😐', '🙂', '😊', '😄'] },
   { k: 'craving', q: 'כמה חשבת על {X} היום?', lo: 'בכלל לא', hi: 'כל הזמן', min: 0, emo: ['😌', '🙂', '😐', '😬', '😰', '🥵'] },
   { k: 'energy', q: 'רמת האנרגיה', lo: 'מרוקן/ת', hi: 'מלא/ת אנרגיה', emo: ['🪫', '😴', '😐', '🙂', '⚡'] },
   { k: 'mood', q: 'מצב הרוח', lo: 'עצוב/ה', hi: 'שמח/ה', emo: ['😢', '😕', '😐', '🙂', '😁'] },
   { k: 'sleep', q: 'איכות השינה בלילה', lo: 'גרועה', hi: 'מעולה', emo: ['😵', '🥱', '😐', '🙂', '😴'] },
   { k: 'stress', q: 'רמת הלחץ', lo: 'רגוע/ה', hi: 'לחוץ/ה מאוד', emo: ['😌', '🙂', '😐', '😣', '🤯'] },
+] : [
+  { k: 'day', q: 'How was your day?', lo: 'Very hard', hi: 'Great', emo: ['😣', '😟', '😕', '😐', '🙂', '😊', '😄'] },
+  { k: 'craving', q: 'How much did you think about {X} today?', lo: 'Not at all', hi: 'All the time', min: 0, emo: ['😌', '🙂', '😐', '😬', '😰', '🥵'] },
+  { k: 'energy', q: 'Energy level', lo: 'Drained', hi: 'Full of energy', emo: ['🪫', '😴', '😐', '🙂', '⚡'] },
+  { k: 'mood', q: 'Mood', lo: 'Sad', hi: 'Happy', emo: ['😢', '😕', '😐', '🙂', '😁'] },
+  { k: 'sleep', q: 'Sleep quality last night', lo: 'Poor', hi: 'Excellent', emo: ['😵', '🥱', '😐', '🙂', '😴'] },
+  { k: 'stress', q: 'Stress level', lo: 'Calm', hi: 'Very stressed', emo: ['😌', '🙂', '😐', '😣', '🤯'] },
 ];
 
 /* ---------- אחסון ---------- */
@@ -220,31 +277,31 @@ function renderOnboarding() {
   <div class="onb">
     <div class="hero">
       <img class="logo" src="icon.svg" alt="">
-      <h1>ברוכים הבאים ליומנקי</h1>
-      <p class="muted">היומן האישי שלך לדרך החדשה. כתיבה, קול ווידאו, צ'ק-אין יומי ואסימונים על כל הישג.<br>הכל נשמר רק במכשיר שלך.</p>
+      <h1>${L('ברוכים הבאים ליומנקי', 'Welcome to Yomanki')}</h1>
+      <p class="muted">${L("היומן האישי שלך לדרך החדשה. כתיבה, קול ווידאו, צ'ק-אין יומי ואסימונים על כל הישג.<br>הכל נשמר רק במכשיר שלך.", 'Your personal journal for the road ahead. Writing, voice and video, a daily check-in and tokens for every milestone.<br>Everything stays on your device.')}</p>
     </div>
     <div class="card">
-      <label class="field">איך לקרוא לך?
-        <input type="text" id="oName" placeholder="שם או כינוי" maxlength="30">
+      <label class="field">${L('איך לקרוא לך?', 'What should we call you?')}
+        <input type="text" id="oName" placeholder="${L('שם או כינוי', 'Name or nickname')}" maxlength="30">
       </label>
-      <label class="field">ממה את/ה נגמל/ת?
+      <label class="field">${L('ממה את/ה נגמל/ת?', 'What are you recovering from?')}
         <select id="oAdd">
           ${Object.entries(ADDICTIONS).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join('')}
         </select>
       </label>
-      <label class="field">מאיזה תאריך את/ה נקי/ה? <span class="muted">(יום הגמילה)</span>
+      <label class="field">${L('מאיזה תאריך את/ה נקי/ה? <span class="muted">(יום הגמילה)</span>', 'Since what date have you been clean? <span class="muted">(your quit date)</span>')}
         <input type="date" id="oDate" value="${dkey()}" max="${dkey()}">
       </label>
-      <label class="field">למה את/ה עושה את זה? <span class="muted">(נציג לך את זה ברגעים קשים)</span>
-        <textarea id="oWhy" placeholder="בשביל הילדים שלי, בשביל הבריאות, כדי להרגיש שוב חופשי/ה..."></textarea>
+      <label class="field">${L('למה את/ה עושה את זה? <span class="muted">(נציג לך את זה ברגעים קשים)</span>', 'Why are you doing this? <span class="muted">(we\'ll show it to you in hard moments)</span>')}
+        <textarea id="oWhy" placeholder="${L('בשביל הילדים שלי, בשביל הבריאות, כדי להרגיש שוב חופשי/ה...', 'For my kids, for my health, to feel free again...')}"></textarea>
       </label>
-      <button class="btn block" id="oGo">מתחילים 🌱</button>
+      <button class="btn block" id="oGo">${L('מתחילים 🌱', "Let's begin 🌱")}</button>
     </div>
-    <p class="muted small center">יומנקי היא כלי תומך ולא מחליפה טיפול מקצועי. · <a href="privacy.html">מדיניות פרטיות</a></p>
+    <p class="muted small center">${L('יומנקי היא כלי תומך ולא מחליפה טיפול מקצועי.', 'Yomanki is a support tool and does not replace professional care.')} · <a href="${PRIVACY_URL}">${L('מדיניות פרטיות', 'Privacy policy')}</a></p>
   </div>`;
   $('#oGo').onclick = async () => {
     const name = $('#oName').value.trim();
-    if (!name) { $('#oName').focus(); return toast('נשמח לדעת איך לקרוא לך'); }
+    if (!name) { $('#oName').focus(); return toast(L('נשמח לדעת איך לקרוא לך', "We'd love to know what to call you")); }
     profile = {
       name, addiction: $('#oAdd').value, cleanDate: $('#oDate').value || dkey(),
       why: $('#oWhy').value.trim(), contactName: '', contactPhone: '',
@@ -267,46 +324,48 @@ async function renderHome() {
   const aff = AFFIRMATIONS[(days + new Date().getDate()) % AFFIRMATIONS.length];
   const hour = new Date().getHours();
   const due = !!(profile.reminderOn || profile.reminderCal) && msUntilReminder() <= 0;
-  const hello = hour < 12 ? 'בוקר טוב' : hour < 17 ? 'צהריים טובים' : hour < 21 ? 'ערב טוב' : 'לילה טוב';
+  const hello = HE ? (hour < 12 ? 'בוקר טוב' : hour < 17 ? 'צהריים טובים' : hour < 21 ? 'ערב טוב' : 'לילה טוב')
+    : (hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : hour < 21 ? 'Good evening' : 'Good night');
+  const left = next ? next.d - days : 0;
 
   $('#view').innerHTML = `
     <h1>${hello}, ${esc(profile.name)} 👋</h1>
     <div class="card counter">
       <div class="days">${days}</div>
-      <div class="label">${days === 1 ? 'יום' : 'ימים'} נקי/ה מ${esc(addictionShort())}</div>
+      <div class="label">${HE ? `${nDays(days)} נקי/ה מ${esc(addictionShort())}` : `${nDays(days)} free from ${esc(addictionShort())}`}</div>
       <div class="clock" id="clock"></div>
       ${next ? `<div class="progress"><div style="width:${pct}%"></div></div>
-      <div class="small">עוד ${next.d - days} ${next.d - days === 1 ? 'יום' : 'ימים'} לאסימון "${next.name}"</div>` : '<div class="small">עברת את כל אבני הדרך. אגדה. 👑</div>'}
+      <div class="small">${L(`עוד ${left} ${nDays(left)} לאסימון "${next.name}"`, `${left} more ${nDays(left)} to the "${next.name}" token`)}</div>` : `<div class="small">${L('עברת את כל אבני הדרך. אגדה. 👑', "You've passed every milestone. Legend. 👑")}</div>`}
     </div>
 
     <div class="card warm">
-      <div class="muted small">המחשבה של היום</div>
+      <div class="muted small">${L('המחשבה של היום', "Today's thought")}</div>
       <div class="quote">${aff}</div>
     </div>
 
     ${today ? `
       <div class="card soft">
-        <h3>✅ הצ'ק-אין של היום הושלם</h3>
-        <div class="muted">יום: ${today.day}/10 · אנרגיה: ${today.energy}/10 · מחשבות על ${esc(addictionShort())}: ${today.craving}/10</div>
-        <button class="btn light block" style="margin-top:10px" data-go="checkin">עריכה</button>
+        <h3>${L("✅ הצ'ק-אין של היום הושלם", "✅ Today's check-in is done")}</h3>
+        <div class="muted">${L(`יום: ${today.day}/10 · אנרגיה: ${today.energy}/10 · מחשבות על ${esc(addictionShort())}: ${today.craving}/10`, `Day: ${today.day}/10 · Energy: ${today.energy}/10 · Thoughts about ${esc(addictionShort())}: ${today.craving}/10`)}</div>
+        <button class="btn light block" style="margin-top:10px" data-go="checkin">${L('עריכה', 'Edit')}</button>
       </div>` : `
       <div class="card ${due ? 'warm' : ''}">
-        <h3>${due ? "⏰ הגיע הזמן לצ'ק-אין" : '📝 איך היה היום?'}</h3>
-        <p class="muted">דקה אחת של צ'ק-אין עוזרת לראות את ההתקדמות לאורך זמן.${stats.currentCheckinStreak ? ` רצף נוכחי: 🔥 ${stats.currentCheckinStreak}` : ''}</p>
-        <button class="btn block" data-go="checkin">לצ'ק-אין היומי</button>
-        ${!profile.reminderOn && !profile.reminderCal ? '<button class="del" id="setRem" style="margin-top:10px">⏰ להגדיר תזכורת יומית</button>' : ''}
+        <h3>${due ? L("⏰ הגיע הזמן לצ'ק-אין", '⏰ Time for your check-in') : L('📝 איך היה היום?', '📝 How was your day?')}</h3>
+        <p class="muted">${L("דקה אחת של צ'ק-אין עוזרת לראות את ההתקדמות לאורך זמן.", 'One minute of check-in helps you see your progress over time.')}${stats.currentCheckinStreak ? ` ${L('רצף נוכחי:', 'Current streak:')} 🔥 ${stats.currentCheckinStreak}` : ''}</p>
+        <button class="btn block" data-go="checkin">${L("לצ'ק-אין היומי", 'Daily check-in')}</button>
+        ${!profile.reminderOn && !profile.reminderCal ? `<button class="del" id="setRem" style="margin-top:10px">${L('⏰ להגדיר תזכורת יומית', '⏰ Set a daily reminder')}</button>` : ''}
       </div>`}
 
-    <h2 style="margin-top:20px">כתיבה ביומן</h2>
+    <h2 style="margin-top:20px">${L('כתיבה ביומן', 'Journal')}</h2>
     <div class="grid3">
-      <button class="quick" data-compose="text"><span>✍️</span>כתיבה</button>
-      <button class="quick" data-compose="audio"><span>🎙️</span>הקלטה</button>
-      <button class="quick" data-compose="video"><span>🎥</span>וידאו</button>
+      <button class="quick" data-compose="text"><span>✍️</span>${L('כתיבה', 'Write')}</button>
+      <button class="quick" data-compose="audio"><span>🎙️</span>${L('הקלטה', 'Voice')}</button>
+      <button class="quick" data-compose="video"><span>🎥</span>${L('וידאו', 'Video')}</button>
     </div>
 
-    ${profile.bestStreak > days ? `<p class="muted center" style="margin-top:18px">השיא שלך: ${profile.bestStreak} ימים. כל יום מקרב אותך אליו 💚</p>` : ''}
+    ${profile.bestStreak > days ? `<p class="muted center" style="margin-top:18px">${L(`השיא שלך: ${profile.bestStreak} ימים. כל יום מקרב אותך אליו 💚`, `Your record: ${profile.bestStreak} days. Every day brings you closer 💚`)}</p>` : ''}
 
-    <button class="btn ghost block" id="shareBtn" style="margin-top:22px">💚 שיתוף יומנקי עם מישהו שזה יכול לעזור לו</button>
+    <button class="btn ghost block" id="shareBtn" style="margin-top:22px">${L('💚 שיתוף יומנקי עם מישהו שזה יכול לעזור לו', '💚 Share Yomanki with someone it could help')}</button>
   `;
   $('#shareBtn').onclick = openShare;
   $('#setRem')?.addEventListener('click', openSettings);
@@ -317,7 +376,7 @@ async function renderHome() {
     if (!profile) return;
     const ms = Date.now() - cleanStart();
     const h = Math.floor(ms / 3600000) % 24, m = Math.floor(ms / 60000) % 60, s = Math.floor(ms / 1000) % 60;
-    const el = $('#clock'); if (el) el.textContent = `${days} ימים · ${pad(h)}:${pad(m)}:${pad(s)}`;
+    const el = $('#clock'); if (el) el.textContent = `${days} ${L('ימים', 'days')} · ${pad(h)}:${pad(m)}:${pad(s)}`;
   };
   tick(); clockTimer = setInterval(tick, 1000);
 }
@@ -329,8 +388,8 @@ async function renderCheckin() {
   const emoFor = (q, val) => { const min = q.min ?? 1; const i = Math.round(((val - min) / (10 - min)) * (q.emo.length - 1)); return q.emo[i]; };
 
   $('#view').innerHTML = `
-    <h1>צ'ק-אין יומי</h1>
-    <p class="muted">${fmtDate(Date.now())} · יום ${daysClean() + 1} בדרך. אין תשובות נכונות — רק כנות.</p>
+    <h1>${L("צ'ק-אין יומי", 'Daily check-in')}</h1>
+    <p class="muted">${fmtDate(Date.now())} · ${L(`יום ${daysClean() + 1} בדרך. אין תשובות נכונות — רק כנות.`, `Day ${daysClean() + 1} of the journey. There are no right answers — just honesty.`)}</p>
     <div class="card">
       ${QUESTIONS.map(q => `
         <div class="q">
@@ -341,31 +400,31 @@ async function renderCheckin() {
     </div>
 
     <div class="card">
-      <h3>מה עזר לי היום?</h3>
+      <h3>${L('מה עזר לי היום?', 'What helped me today?')}</h3>
       <div class="chips" id="helpers">
-        ${HELPERS.map(h => `<button class="chip ${v.helpers?.includes(h) ? 'on' : ''}">${h}</button>`).join('')}
+        ${HELPERS.map(h => `<button class="chip ${v.helpers?.includes(h) ? 'on' : ''}" data-h="${esc(h)}">${helperLabel(h)}</button>`).join('')}
       </div>
     </div>
 
     <div class="card">
-      <h3>האם השתמשת היום?</h3>
-      <p class="muted small">התשובה נשארת רק אצלך. כנות היא חלק מההחלמה, ומעידה היא לא סוף הדרך.</p>
+      <h3>${L('האם השתמשת היום?', 'Did you use today?')}</h3>
+      <p class="muted small">${L('התשובה נשארת רק אצלך. כנות היא חלק מההחלמה, ומעידה היא לא סוף הדרך.', 'Your answer stays only with you. Honesty is part of recovery, and a slip is not the end of the road.')}</p>
       <div class="seg" id="used">
-        <button data-v="0" class="${!v.used ? 'on' : ''}">לא 💚</button>
-        <button data-v="1" class="${v.used ? 'on' : ''}">כן</button>
+        <button data-v="0" class="${!v.used ? 'on' : ''}">${L('לא 💚', 'No 💚')}</button>
+        <button data-v="1" class="${v.used ? 'on' : ''}">${L('כן', 'Yes')}</button>
       </div>
     </div>
 
     <div class="card">
-      <label class="field" style="margin-top:0">דבר אחד שאני גאה בו היום
-        <input type="text" id="proud" value="${esc(v.proud)}" placeholder="אפילו משהו קטן">
+      <label class="field" style="margin-top:0">${L('דבר אחד שאני גאה בו היום', "One thing I'm proud of today")}
+        <input type="text" id="proud" value="${esc(v.proud)}" placeholder="${L('אפילו משהו קטן', 'Even something small')}">
       </label>
-      <label class="field">על מה אני מודה היום?
-        <input type="text" id="grateful" value="${esc(v.grateful)}" placeholder="אדם, רגע, דבר">
+      <label class="field">${L('על מה אני מודה היום?', 'What am I grateful for today?')}
+        <input type="text" id="grateful" value="${esc(v.grateful)}" placeholder="${L('אדם, רגע, דבר', 'A person, a moment, a thing')}">
       </label>
     </div>
 
-    <button class="btn block" id="saveCi">שמירה</button>
+    <button class="btn block" id="saveCi">${L('שמירה', 'Save')}</button>
   `;
 
   $$('input[type=range]').forEach(r => r.oninput = () => {
@@ -378,7 +437,7 @@ async function renderCheckin() {
   $('#saveCi').onclick = async () => {
     const rec = { date: dkey(), savedAt: Date.now() };
     $$('input[type=range]').forEach(r => rec[r.dataset.k] = +r.value);
-    rec.helpers = $$('#helpers .chip.on').map(c => c.textContent);
+    rec.helpers = $$('#helpers .chip.on').map(c => c.dataset.h);
     rec.used = $('#used .on').dataset.v === '1';
     rec.proud = $('#proud').value.trim();
     rec.grateful = $('#grateful').value.trim();
@@ -390,21 +449,22 @@ async function renderCheckin() {
 
 function feedback(c) {
   const msgs = [];
-  if (c.craving >= 7) msgs.push(`💪 הרגשת דחף חזק ל${addictionShort()} — ובכל זאת עמדת בזה. זה בדיוק הכוח שבונה החלמה.`);
-  else if (c.craving >= 4) msgs.push('🌊 היו מחשבות, והן עברו. כל גל שעובר מחליש את הבא.');
-  else msgs.push(`😌 יום עם מעט מחשבות על ${addictionShort()}. ככה נראית התקדמות.`);
-  if (c.day >= 7) msgs.push('☀️ יום טוב! שווה לכתוב ביומן מה עשה אותו טוב, כדי לחזור לזה.');
-  else if (c.day <= 3) msgs.push('🤍 יום קשה — ועדיין עברת אותו. ימים קשים הם חלק מהדרך, לא סימן לכישלון.');
-  if (c.energy <= 3) msgs.push('🪫 אנרגיה נמוכה זה טבעי בתהליך. אולי ללכת לישון קצת יותר מוקדם הלילה?');
-  if (c.sleep <= 3) msgs.push('😴 השינה לא הייתה טובה. נסה/י לוותר על מסכים שעה לפני השינה.');
-  if (c.stress >= 8) msgs.push('🫁 רמת לחץ גבוהה. תרגיל נשימה של 2 דקות יכול לעזור — יש אחד בכפתור "רגע קשה?".');
-  if (c.helpers.length) msgs.push(`🧩 מה שעזר לך היום: ${c.helpers.join(', ')}. כדאי לזכור את זה.`);
-  if (c.proud) msgs.push(`⭐ גאים בך על: "${esc(c.proud)}"`);
+  const x = addictionShort();
+  if (c.craving >= 7) msgs.push(L(`💪 הרגשת דחף חזק ל${x} — ובכל זאת עמדת בזה. זה בדיוק הכוח שבונה החלמה.`, `💪 You felt a strong urge for ${x} — and you still held on. That's exactly the strength that builds recovery.`));
+  else if (c.craving >= 4) msgs.push(L('🌊 היו מחשבות, והן עברו. כל גל שעובר מחליש את הבא.', '🌊 The thoughts came, and they passed. Every wave that passes weakens the next one.'));
+  else msgs.push(L(`😌 יום עם מעט מחשבות על ${x}. ככה נראית התקדמות.`, `😌 A day with few thoughts about ${x}. This is what progress looks like.`));
+  if (c.day >= 7) msgs.push(L('☀️ יום טוב! שווה לכתוב ביומן מה עשה אותו טוב, כדי לחזור לזה.', '☀️ A good day! Worth writing in your journal what made it good, so you can come back to it.'));
+  else if (c.day <= 3) msgs.push(L('🤍 יום קשה — ועדיין עברת אותו. ימים קשים הם חלק מהדרך, לא סימן לכישלון.', "🤍 A hard day — and you still got through it. Hard days are part of the road, not a sign of failure."));
+  if (c.energy <= 3) msgs.push(L('🪫 אנרגיה נמוכה זה טבעי בתהליך. אולי ללכת לישון קצת יותר מוקדם הלילה?', '🪫 Low energy is natural in this process. Maybe go to bed a little earlier tonight?'));
+  if (c.sleep <= 3) msgs.push(L('😴 השינה לא הייתה טובה. נסה/י לוותר על מסכים שעה לפני השינה.', "😴 Sleep wasn't great. Try skipping screens for an hour before bed."));
+  if (c.stress >= 8) msgs.push(L('🫁 רמת לחץ גבוהה. תרגיל נשימה של 2 דקות יכול לעזור — יש אחד בכפתור "רגע קשה?".', '🫁 High stress. A 2-minute breathing exercise can help — there\'s one behind the "Hard moment?" button.'));
+  if (c.helpers.length) msgs.push(L(`🧩 מה שעזר לך היום: ${c.helpers.join(', ')}. כדאי לזכור את זה.`, `🧩 What helped you today: ${c.helpers.map(helperLabel).join(', ')}. Worth remembering.`));
+  if (c.proud) msgs.push(L(`⭐ גאים בך על: "${esc(c.proud)}"`, `⭐ Proud of you for: "${esc(c.proud)}"`));
 
   openModal(`
-    <div class="center"><div style="font-size:56px">🌱</div><h2>כל הכבוד על הצ'ק-אין</h2></div>
+    <div class="center"><div style="font-size:56px">🌱</div><h2>${L("כל הכבוד על הצ'ק-אין", 'Well done on your check-in')}</h2></div>
     ${msgs.map(m => `<div class="card" style="margin:8px 0">${m}</div>`).join('')}
-    <button class="btn block" data-close style="margin-top:10px">תודה</button>
+    <button class="btn block" data-close style="margin-top:10px">${L('תודה', 'Thanks')}</button>
   `);
   $('#modalCard [data-close]').addEventListener('click', async () => { setTimeout(async () => { await checkNewTokens(); go('home'); }, 50); });
 }
@@ -412,19 +472,19 @@ function feedback(c) {
 function relapseFlow() {
   const days = daysClean();
   openModal(`
-    <div class="center"><div style="font-size:56px">🤍</div><h2>תודה על הכנות</h2></div>
-    <p>מעידה היא לא סוף הדרך, והיא לא מוחקת את ${days} הימים שעברת. כל מה שלמדת נשאר איתך.</p>
+    <div class="center"><div style="font-size:56px">🤍</div><h2>${L('תודה על הכנות', 'Thank you for your honesty')}</h2></div>
+    <p>${L(`מעידה היא לא סוף הדרך, והיא לא מוחקת את ${days} הימים שעברת. כל מה שלמדת נשאר איתך.`, `A slip is not the end of the road, and it doesn't erase the ${days} ${nDays(days)} you've been through. Everything you've learned stays with you.`)}</p>
     <div class="card soft">
-      <b>מה עכשיו?</b>
+      <b>${L('מה עכשיו?', 'What now?')}</b>
       <ul style="margin:8px 0;padding-inline-start:18px;line-height:1.7">
-        <li>לדבר עם מישהו שאת/ה סומך/ת עליו — היום.</li>
-        <li>לכתוב ביומן מה קרה לפני: איפה, עם מי, מה הרגשת.</li>
-        <li>להיזכר למה התחלת.</li>
+        <li>${L('לדבר עם מישהו שאת/ה סומך/ת עליו — היום.', 'Talk to someone you trust — today.')}</li>
+        <li>${L('לכתוב ביומן מה קרה לפני: איפה, עם מי, מה הרגשת.', 'Write in your journal what happened before: where, with whom, what you felt.')}</li>
+        <li>${L('להיזכר למה התחלת.', 'Remember why you started.')}</li>
       </ul>
     </div>
-    ${profile.why ? `<div class="card warm"><div class="muted small">למה התחלת:</div><div class="why">${esc(profile.why)}</div></div>` : ''}
-    <button class="btn block" id="rReset">להתחיל ספירה חדשה ממחר 🌱</button>
-    <button class="btn ghost block" style="margin-top:8px" data-close>לא לאפס את הספירה</button>
+    ${profile.why ? `<div class="card warm"><div class="muted small">${L('למה התחלת:', 'Why you started:')}</div><div class="why">${esc(profile.why)}</div></div>` : ''}
+    <button class="btn block" id="rReset">${L('להתחיל ספירה חדשה ממחר 🌱', 'Start a new count from tomorrow 🌱')}</button>
+    <button class="btn ghost block" style="margin-top:8px" data-close>${L('לא לאפס את הספירה', "Don't reset the count")}</button>
   `, card => {
     $('#rReset', card).onclick = () => {
       profile.bestStreak = Math.max(profile.bestStreak || 0, days);
@@ -433,7 +493,7 @@ function relapseFlow() {
       profile.cleanDate = dkey(t);
       LS.set('profile', profile);
       LS.set('seen', LS.get('seen', []).filter(id => !/^m\d+$/.test(id)));
-      closeModal(); toast('הספירה החדשה מתחילה מחר. אנחנו איתך.'); go('home');
+      closeModal(); toast(L('הספירה החדשה מתחילה מחר. אנחנו איתך.', "Your new count starts tomorrow. We're with you.")); go('home');
     };
   });
 }
@@ -445,18 +505,18 @@ const rec = { stream: null, recorder: null, chunks: [], blob: null, startAt: 0, 
 async function renderJournal() {
   const entries = (await DB.all('entries')).sort((a, b) => b.createdAt - a.createdAt);
   $('#view').innerHTML = `
-    <h1>היומן שלי</h1>
+    <h1>${L('היומן שלי', 'My journal')}</h1>
     <div class="card">
       <div class="seg" id="modes">
-        <button data-m="text">✍️ כתיבה</button>
-        <button data-m="audio">🎙️ קול</button>
-        <button data-m="video">🎥 וידאו</button>
+        <button data-m="text">${L('✍️ כתיבה', '✍️ Write')}</button>
+        <button data-m="audio">${L('🎙️ קול', '🎙️ Voice')}</button>
+        <button data-m="video">${L('🎥 וידאו', '🎥 Video')}</button>
       </div>
       <div id="composeBody"></div>
     </div>
-    <h2 style="margin-top:22px">רשומות קודמות <span class="muted">(${entries.length})</span></h2>
+    <h2 style="margin-top:22px">${L('רשומות קודמות', 'Past entries')} <span class="muted">(${entries.length})</span></h2>
     <div id="entries">
-      ${entries.length ? '' : '<p class="muted center">עוד אין רשומות. הרשומה הראשונה היא הכי חשובה ✨</p>'}
+      ${entries.length ? '' : `<p class="muted center">${L('עוד אין רשומות. הרשומה הראשונה היא הכי חשובה ✨', 'No entries yet. The first one matters most ✨')}</p>`}
     </div>
   `;
   $$('#modes button').forEach(b => b.onclick = () => { stopRecording(true); composeMode = b.dataset.m; renderComposer(); });
@@ -470,11 +530,11 @@ async function renderJournal() {
     el.innerHTML = `
       <div class="entry-meta">
         <span>${icon} ${fmtDate(e.createdAt)} · ${fmtTime(e.createdAt)}</span>
-        <span class="badge">יום ${e.dayNumber}</span>
+        <span class="badge">${L('יום', 'Day')} ${e.dayNumber}</span>
       </div>
       <div class="media"></div>
       ${e.text ? `<div class="entry-text">${esc(e.text)}</div>` : ''}
-      <div style="text-align:left;margin-top:6px"><button class="del">מחיקה</button></div>`;
+      <div style="text-align:end;margin-top:6px"><button class="del">${L('מחיקה', 'Delete')}</button></div>`;
     if (e.blob) {
       const m = document.createElement(e.type === 'video' ? 'video' : 'audio');
       m.controls = true; m.playsInline = true; m.preload = 'metadata';
@@ -482,7 +542,7 @@ async function renderJournal() {
       $('.media', el).appendChild(m);
     }
     $('.del', el).onclick = async () => {
-      if (!confirm('למחוק את הרשומה? אי אפשר לשחזר.')) return;
+      if (!confirm(L('למחוק את הרשומה? אי אפשר לשחזר.', "Delete this entry? This can't be undone."))) return;
       await DB.del('entries', e.id); renderJournal();
     };
     list.appendChild(el);
@@ -495,13 +555,13 @@ function renderComposer() {
   const prompt = PROMPTS[Math.floor(Math.random() * PROMPTS.length)];
   if (composeMode === 'text') {
     body.innerHTML = `
-      <p class="muted small" style="margin:14px 0 0">שאלה למחשבה: <b id="prompt">${prompt}</b> <button class="del" id="newPrompt">🔄 אחרת</button></p>
-      <textarea id="jText" placeholder="מה עובר עליך היום?"></textarea>
-      <button class="btn block" id="jSave" style="margin-top:10px">שמירה ביומן</button>`;
+      <p class="muted small" style="margin:14px 0 0">${L('שאלה למחשבה:', 'Something to think about:')} <b id="prompt">${prompt}</b> <button class="del" id="newPrompt">${L('🔄 אחרת', '🔄 Another')}</button></p>
+      <textarea id="jText" placeholder="${L('מה עובר עליך היום?', "What's going on with you today?")}"></textarea>
+      <button class="btn block" id="jSave" style="margin-top:10px">${L('שמירה ביומן', 'Save to journal')}</button>`;
     $('#newPrompt').onclick = () => { $('#prompt').textContent = PROMPTS[Math.floor(Math.random() * PROMPTS.length)]; };
     $('#jSave').onclick = async () => {
       const text = $('#jText').value.trim();
-      if (!text) return toast('כתוב/כתבי משהו קודם');
+      if (!text) return toast(L('כתוב/כתבי משהו קודם', 'Write something first'));
       await saveEntry({ type: 'text', text });
     };
     return;
@@ -509,22 +569,23 @@ function renderComposer() {
   const isVideo = composeMode === 'video';
   body.innerHTML = `
     <div class="rec-area">
-      <p class="muted small" style="margin:14px 0 6px">${isVideo ? 'דברי/דבר אל המצלמה — אל עצמך של היום או של העתיד.' : 'ספר/י בקול מה עובר עליך. לפעמים קל יותר לדבר מלכתוב.'}</p>
+      <p class="muted small" style="margin:14px 0 6px">${isVideo ? L('דברי/דבר אל המצלמה — אל עצמך של היום או של העתיד.', 'Talk to the camera — to yourself today, or in the future.') : L('ספר/י בקול מה עובר עליך. לפעמים קל יותר לדבר מלכתוב.', "Say out loud what you're going through. Sometimes talking is easier than writing.")}</p>
       <p class="small"><b>${prompt}</b></p>
       ${isVideo ? '<video id="live" muted playsinline autoplay hidden></video>' : ''}
       <div class="rec-timer" id="recTimer">00:00</div>
-      <button class="btn rec" id="recBtn">${isVideo ? '🎥' : '🎙️'} התחלת הקלטה</button>
+      <button class="btn rec" id="recBtn">${isVideo ? '🎥' : '🎙️'} ${L('התחלת הקלטה', 'Start recording')}</button>
       <div id="recResult"></div>
     </div>`;
   $('#recBtn').onclick = () => rec.recorder?.state === 'recording' ? stopRecording() : startRecording(isVideo);
 }
 
 async function startRecording(isVideo) {
-  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return toast('הדפדפן הזה לא תומך בהקלטה');
+  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return toast(L('הדפדפן הזה לא תומך בהקלטה', "This browser doesn't support recording"));
   try {
     rec.stream = await navigator.mediaDevices.getUserMedia(isVideo ? { video: { facingMode: 'user', width: { ideal: 720 } }, audio: true } : { audio: true });
   } catch (err) {
-    return toast('אין גישה ל' + (isVideo ? 'מצלמה' : 'מיקרופון') + ' — צריך לאשר בהגדרות הדפדפן');
+    return toast(HE ? 'אין גישה ל' + (isVideo ? 'מצלמה' : 'מיקרופון') + ' — צריך לאשר בהגדרות הדפדפן'
+      : 'No access to the ' + (isVideo ? 'camera' : 'microphone') + ' — allow it in your browser settings');
   }
   $('#recResult').innerHTML = '';
   if (isVideo) { const live = $('#live'); live.srcObject = rec.stream; live.hidden = false; }
@@ -535,7 +596,7 @@ async function startRecording(isVideo) {
   rec.recorder.start(1000);
   rec.startAt = Date.now();
   const btn = $('#recBtn');
-  btn.innerHTML = '<span class="rec-dot"></span> עצירה';
+  btn.innerHTML = `<span class="rec-dot"></span> ${L('עצירה', 'Stop')}`;
   rec.timer = setInterval(() => {
     const s = Math.floor((Date.now() - rec.startAt) / 1000);
     const t = $('#recTimer'); if (t) t.textContent = `${pad(Math.floor(s / 60))}:${pad(s % 60)}`;
@@ -561,14 +622,14 @@ function onRecorded(isVideo) {
   if (rec.url) URL.revokeObjectURL(rec.url);
   rec.url = URL.createObjectURL(rec.blob);
   const live = $('#live'); if (live) { live.srcObject = null; live.hidden = true; }
-  const btn = $('#recBtn'); if (btn) btn.innerHTML = `${isVideo ? '🎥' : '🎙️'} הקלטה מחדש`;
+  const btn = $('#recBtn'); if (btn) btn.innerHTML = `${isVideo ? '🎥' : '🎙️'} ${L('הקלטה מחדש', 'Record again')}`;
   const res = $('#recResult'); if (!res) return;
   res.innerHTML = `
     ${isVideo ? `<video src="${rec.url}" controls playsinline></video>` : `<audio src="${rec.url}" controls></audio>`}
-    <input type="text" id="recCaption" placeholder="כותרת או הערה (לא חובה)">
+    <input type="text" id="recCaption" placeholder="${L('כותרת או הערה (לא חובה)', 'Title or note (optional)')}">
     <div class="row" style="margin-top:10px">
-      <button class="btn" id="recSave">שמירה ביומן</button>
-      <button class="btn ghost" id="recDiscard">מחיקה</button>
+      <button class="btn" id="recSave">${L('שמירה ביומן', 'Save to journal')}</button>
+      <button class="btn ghost" id="recDiscard">${L('מחיקה', 'Delete')}</button>
     </div>`;
   $('#recSave').onclick = () => saveEntry({ type: isVideo ? 'video' : 'audio', blob: rec.blob, text: $('#recCaption').value.trim() });
   $('#recDiscard').onclick = () => { rec.blob = null; res.innerHTML = ''; $('#recTimer').textContent = '00:00'; };
@@ -578,7 +639,7 @@ async function saveEntry({ type, text = '', blob = null }) {
   const now = Date.now();
   await DB.put('entries', { id: now + '-' + Math.random().toString(36).slice(2, 7), type, text, blob, createdAt: now, dayNumber: dayNumberAt(now) });
   rec.blob = null;
-  toast('נשמר ביומן 💚');
+  toast(L('נשמר ביומן 💚', 'Saved to your journal 💚'));
   composeMode = 'text';
   await renderJournal();
   checkNewTokens();
@@ -591,20 +652,20 @@ async function renderTokens() {
   const earned = new Set(earnedTokenIds(stats));
   const coin = (t, on) => `<div class="coin ${on ? '' : 'locked'}" style="background:${t.color}">${on ? t.coin : '🔒'}</div>`;
   $('#view').innerHTML = `
-    <h1>האסימונים שלי</h1>
-    <p class="muted">${earned.size} אסימונים נאספו. כל אחד מהם הוא הוכחה.</p>
+    <h1>${L('האסימונים שלי', 'My tokens')}</h1>
+    <p class="muted">${L(`${earned.size} אסימונים נאספו. כל אחד מהם הוא הוכחה.`, `${earned.size} tokens collected. Each one is proof.`)}</p>
     <div class="card">
-      <h2>ימים נקיים</h2>
+      <h2>${L('ימים נקיים', 'Clean days')}</h2>
       <div class="tokens">
         ${MILESTONES.map(m => {
           const on = days >= m.d;
           return `<div class="token">${coin(m, on)}<div class="name">${m.name}</div>
-            <div class="when">${on ? fmtDate(cleanStart() + m.d * DAY) : `בעוד ${m.d - days} ימים`}</div></div>`;
+            <div class="when">${on ? fmtDate(cleanStart() + m.d * DAY) : L(`בעוד ${m.d - days} ימים`, `in ${m.d - days} ${nDays(m.d - days)}`)}</div></div>`;
         }).join('')}
       </div>
     </div>
     <div class="card">
-      <h2>הרגלים טובים</h2>
+      <h2>${L('הרגלים טובים', 'Good habits')}</h2>
       <div class="tokens">
         ${HABIT_TOKENS.map(h => `<div class="token">${coin(h, earned.has(h.id))}<div class="name">${h.name}</div></div>`).join('')}
       </div>
@@ -626,9 +687,10 @@ async function renderInsights() {
   let trend = '';
   if (cNow !== null && cPrev !== null && cPrev > 0) {
     const ch = Math.round(((cNow - cPrev) / cPrev) * 100);
-    trend = ch < 0 ? `📉 המחשבות על ${addictionShort()} ירדו ב-${-ch}% לעומת השבוע הקודם. מדהים!`
-      : ch > 0 ? `📈 המחשבות על ${addictionShort()} עלו השבוע. זה קורה — שווה לבדוק ביומן מה השתנה, ולדבר עם מישהו.`
-        : '➖ המחשבות נשארו יציבות לעומת השבוע הקודם.';
+    const x = addictionShort();
+    trend = ch < 0 ? L(`📉 המחשבות על ${x} ירדו ב-${-ch}% לעומת השבוע הקודם. מדהים!`, `📉 Thoughts about ${x} dropped ${-ch}% compared to last week. Amazing!`)
+      : ch > 0 ? L(`📈 המחשבות על ${x} עלו השבוע. זה קורה — שווה לבדוק ביומן מה השתנה, ולדבר עם מישהו.`, `📈 Thoughts about ${x} went up this week. It happens — worth checking your journal for what changed, and talking to someone.`)
+        : L('➖ המחשבות נשארו יציבות לעומת השבוע הקודם.', '➖ Your thoughts stayed steady compared to last week.');
   }
   const helperCount = {};
   cis.forEach(c => (c.helpers || []).forEach(h => helperCount[h] = (helperCount[h] || 0) + 1));
@@ -636,9 +698,9 @@ async function renderInsights() {
   const f = n => n === null ? '—' : n.toFixed(1);
 
   const series = [
-    { k: 'day', name: 'איך עבר היום', color: '#2f7d6d' },
-    { k: 'craving', name: `מחשבות על ${addictionShort()}`, color: '#c4524a' },
-    { k: 'energy', name: 'אנרגיה', color: '#e8a23a' },
+    { k: 'day', name: L('איך עבר היום', 'How the day went'), color: '#2f7d6d' },
+    { k: 'craving', name: L(`מחשבות על ${addictionShort()}`, `Thoughts about ${addictionShort()}`), color: '#c4524a' },
+    { k: 'energy', name: L('אנרגיה', 'Energy'), color: '#e8a23a' },
   ];
   const W = 340, H = 170, P = 22;
   const xr = i => P + (i * (W - 2 * P)) / (N - 1);
@@ -649,31 +711,31 @@ async function renderInsights() {
     return `<polyline points="${pts.join(' ')}" fill="none" stroke="${s.color}" stroke-width="2.5" stroke-linejoin="round"/>${dots}`;
   }).join('');
   const grid = [0, 5, 10].map(v => `<line x1="${P}" x2="${W - P}" y1="${y(v)}" y2="${y(v)}" stroke="#e6e1d8"/><text x="4" y="${y(v) + 4}" font-size="10" fill="#6b7478">${v}</text>`).join('');
-  const xl = [0, 7, 13].map(i => `<text x="${xr(i)}" y="${H - 4}" font-size="10" fill="#6b7478" text-anchor="middle">${i === 13 ? 'היום' : parseKey(days[i]).getDate() + '/' + (parseKey(days[i]).getMonth() + 1)}</text>`).join('');
+  const xl = [0, 7, 13].map(i => `<text x="${xr(i)}" y="${H - 4}" font-size="10" fill="#6b7478" text-anchor="middle">${i === 13 ? L('היום', 'Today') : HE ? parseKey(days[i]).getDate() + '/' + (parseKey(days[i]).getMonth() + 1) : parseKey(days[i]).toLocaleDateString(LOCALE, { day: 'numeric', month: 'numeric' })}</text>`).join('');
 
   $('#view').innerHTML = `
-    <h1>התובנות שלי</h1>
+    <h1>${L('התובנות שלי', 'My insights')}</h1>
     <div class="stats">
-      <div class="stat"><b>${daysClean()}</b><span class="muted">ימים נקיים</span></div>
-      <div class="stat"><b>🔥 ${stats.currentCheckinStreak}</b><span class="muted">רצף צ'ק-אין</span></div>
-      <div class="stat"><b>${stats.entries}</b><span class="muted">רשומות ביומן</span></div>
-      <div class="stat"><b>${stats.strongUrgesResisted}</b><span class="muted">דחפים חזקים שעברת</span></div>
+      <div class="stat"><b>${daysClean()}</b><span class="muted">${L('ימים נקיים', 'Clean days')}</span></div>
+      <div class="stat"><b>🔥 ${stats.currentCheckinStreak}</b><span class="muted">${L("רצף צ'ק-אין", 'Check-in streak')}</span></div>
+      <div class="stat"><b>${stats.entries}</b><span class="muted">${L('רשומות ביומן', 'Journal entries')}</span></div>
+      <div class="stat"><b>${stats.strongUrgesResisted}</b><span class="muted">${L('דחפים חזקים שעברת', 'Strong urges overcome')}</span></div>
     </div>
     ${trend ? `<div class="card warm">${trend}</div>` : ''}
     <div class="card">
-      <h2>14 הימים האחרונים</h2>
+      <h2>${L('14 הימים האחרונים', 'Last 14 days')}</h2>
       ${cis.length ? `<svg class="chart" viewBox="0 0 ${W} ${H}" direction="ltr">${grid}${lines}${xl}</svg>
       <div class="legend">${series.map(s => `<span><i style="background:${s.color}"></i>${s.name}</span>`).join('')}</div>`
-      : '<p class="muted">אחרי כמה צ\'ק-אינים יופיע כאן גרף.</p>'}
+      : `<p class="muted">${L("אחרי כמה צ'ק-אינים יופיע כאן גרף.", 'A chart will appear here after a few check-ins.')}</p>`}
     </div>
     <div class="card">
-      <h2>ממוצע 7 ימים</h2>
+      <h2>${L('ממוצע 7 ימים', '7-day average')}</h2>
       <div class="muted" style="line-height:1.9">
-        איך עבר היום: <b>${f(avg(last7, 'day'))}</b> · אנרגיה: <b>${f(avg(last7, 'energy'))}</b> · מצב רוח: <b>${f(avg(last7, 'mood'))}</b><br>
-        שינה: <b>${f(avg(last7, 'sleep'))}</b> · לחץ: <b>${f(avg(last7, 'stress'))}</b> · מחשבות על ${esc(addictionShort())}: <b>${f(cNow)}</b>
+        ${L('איך עבר היום', 'Day')}: <b>${f(avg(last7, 'day'))}</b> · ${L('אנרגיה', 'Energy')}: <b>${f(avg(last7, 'energy'))}</b> · ${L('מצב רוח', 'Mood')}: <b>${f(avg(last7, 'mood'))}</b><br>
+        ${L('שינה', 'Sleep')}: <b>${f(avg(last7, 'sleep'))}</b> · ${L('לחץ', 'Stress')}: <b>${f(avg(last7, 'stress'))}</b> · ${L('מחשבות על', 'Thoughts about')} ${esc(addictionShort())}: <b>${f(cNow)}</b>
       </div>
     </div>
-    ${topHelpers.length ? `<div class="card soft"><h3>🧩 מה הכי עוזר לך</h3>${topHelpers.map(([h, n]) => `<div>${h} <span class="muted">(${n} פעמים)</span></div>`).join('')}</div>` : ''}
+    ${topHelpers.length ? `<div class="card soft"><h3>${L('🧩 מה הכי עוזר לך', '🧩 What helps you most')}</h3>${topHelpers.map(([h, n]) => `<div>${esc(helperLabel(h))} <span class="muted">(${L(`${n} פעמים`, `${n} ${n === 1 ? 'time' : 'times'}`)})</span></div>`).join('')}</div>` : ''}
   `;
 }
 
@@ -681,7 +743,7 @@ async function renderInsights() {
 const breathing = {
   t: null,
   start(el) {
-    const steps = [['שאיפה', 4000, 1], ['החזקה', 4000, 1], ['נשיפה', 6000, .6]];
+    const steps = [[L('שאיפה', 'Breathe in'), 4000, 1], [L('החזקה', 'Hold'), 4000, 1], [L('נשיפה', 'Breathe out'), 6000, .6]];
     let i = 0;
     const run = () => {
       const [txt, ms, sc] = steps[i % 3];
@@ -695,25 +757,28 @@ const breathing = {
 
 function openSOS() {
   openModal(`
-    <div class="center"><h2>את/ה לא לבד 🤍</h2>
-    <p class="muted">דחפים עולים, מגיעים לשיא, ויורדים. בוא/י ננשום יחד כמה דקות.</p></div>
-    <div class="breath" id="breath">שאיפה</div>
-    ${profile.why ? `<div class="card warm"><div class="muted small">למה התחלת:</div><div class="why">${esc(profile.why)}</div></div>` : ''}
-    <div class="card soft"><b>${daysClean()} ימים</b> שעברת. הם שלך, ושווים הכל.</div>
-    <h3>לדבר עם מישהו עכשיו</h3>
-    ${profile.contactPhone ? `<a class="call" href="tel:${esc(profile.contactPhone)}"><span>📞 ${esc(profile.contactName || 'איש קשר')}</span><span>התקשר/י</span></a>` : '<p class="muted small">אפשר להוסיף איש קשר אישי בהגדרות ⚙️</p>'}
-    <a class="call" href="tel:1201"><span>💬 ער"ן — עזרה ראשונה נפשית</span><span>1201</span></a>
-    <a class="call" href="tel:101"><span>🚑 מד"א — מצב חירום</span><span>101</span></a>
-    <h3 style="margin-top:16px">עוד דברים שיכולים לעזור</h3>
+    <div class="center"><h2>${L('את/ה לא לבד 🤍', "You're not alone 🤍")}</h2>
+    <p class="muted">${L('דחפים עולים, מגיעים לשיא, ויורדים. בוא/י ננשום יחד כמה דקות.', "Urges rise, peak, and fall. Let's breathe together for a few minutes.")}</p></div>
+    <div class="breath" id="breath">${L('שאיפה', 'Breathe in')}</div>
+    ${profile.why ? `<div class="card warm"><div class="muted small">${L('למה התחלת:', 'Why you started:')}</div><div class="why">${esc(profile.why)}</div></div>` : ''}
+    <div class="card soft">${L(`<b>${daysClean()} ימים</b> שעברת. הם שלך, ושווים הכל.`, `<b>${daysClean()} ${nDays(daysClean())}</b> behind you. They're yours, and they're worth everything.`)}</div>
+    <h3>${L('לדבר עם מישהו עכשיו', 'Talk to someone now')}</h3>
+    ${profile.contactPhone ? `<a class="call" href="tel:${esc(profile.contactPhone)}"><span>📞 ${esc(profile.contactName || L('איש קשר', 'Contact'))}</span><span>${L('התקשר/י', 'Call')}</span></a>` : `<p class="muted small">${L('אפשר להוסיף איש קשר אישי בהגדרות ⚙️', 'You can add a personal contact in settings ⚙️')}</p>`}
+    ${IN_ISRAEL ? `
+    <a class="call" href="tel:1201"><span>💬 ${L('ער"ן — עזרה ראשונה נפשית', 'ERAN — emotional first aid (Israel)')}</span><span>1201</span></a>
+    <a class="call" href="tel:101"><span>🚑 ${L('מד"א — מצב חירום', 'Magen David Adom — emergency')}</span><span>101</span></a>` : `
+    <a class="call" target="_blank" rel="noopener" href="https://findahelpline.com"><span>💬 Find a free helpline in your country</span><span>findahelpline.com</span></a>
+    <p class="muted small">In an emergency, call your local emergency number (for example 911 in the US, 112 in Europe, 999 in the UK).</p>`}
+    <h3 style="margin-top:16px">${L('עוד דברים שיכולים לעזור', 'Other things that can help')}</h3>
     <ul style="line-height:1.8;padding-inline-start:18px;margin-top:4px">
-      <li>לצאת מהמקום שבו את/ה נמצא/ת — אפילו להליכה של 10 דקות</li>
-      <li>לשתות כוס מים קרים, לשטוף פנים</li>
-      <li>להקליט לעצמך ביומן מה את/ה מרגיש/ה עכשיו</li>
-      <li>לחכות 20 דקות לפני כל החלטה</li>
+      <li>${L('לצאת מהמקום שבו את/ה נמצא/ת — אפילו להליכה של 10 דקות', "Leave the place you're in — even for a 10-minute walk")}</li>
+      <li>${L('לשתות כוס מים קרים, לשטוף פנים', 'Drink a glass of cold water, wash your face')}</li>
+      <li>${L('להקליט לעצמך ביומן מה את/ה מרגיש/ה עכשיו', "Record in your journal what you're feeling right now")}</li>
+      <li>${L('לחכות 20 דקות לפני כל החלטה', 'Wait 20 minutes before any decision')}</li>
     </ul>
     <div class="row" style="margin-top:10px">
-      <button class="btn light" id="sosRec">🎙️ להקליט ביומן</button>
-      <button class="btn" data-close>אני בסדר עכשיו</button>
+      <button class="btn light" id="sosRec">${L('🎙️ להקליט ביומן', '🎙️ Record in journal')}</button>
+      <button class="btn" data-close>${L('אני בסדר עכשיו', "I'm okay now")}</button>
     </div>
   `, card => {
     breathing.start($('#breath', card));
@@ -724,47 +789,52 @@ function openSOS() {
 /* ---------- הגדרות ---------- */
 function openSettings() {
   openModal(`
-    <h2>הגדרות</h2>
-    <label class="field">שם<input type="text" id="sName" value="${esc(profile.name)}"></label>
-    <label class="field">ממה את/ה נגמל/ת?
+    <h2>${L('הגדרות', 'Settings')}</h2>
+    <label class="field">${L('שם', 'Name')}<input type="text" id="sName" value="${esc(profile.name)}"></label>
+    <label class="field">${L('ממה את/ה נגמל/ת?', 'What are you recovering from?')}
       <select id="sAdd">${Object.entries(ADDICTIONS).map(([k, v]) => `<option value="${k}" ${k === profile.addiction ? 'selected' : ''}>${v.label}</option>`).join('')}</select>
     </label>
-    <label class="field">תאריך תחילת הניקיון<input type="date" id="sDate" value="${profile.cleanDate}" max="${dkey()}"></label>
-    <label class="field">למה התחלתי<textarea id="sWhy">${esc(profile.why)}</textarea></label>
-    <label class="field">איש קשר לרגעים קשים <span class="muted">(ספונסר, חבר/ה, מטפל/ת)</span>
-      <input type="text" id="sCName" value="${esc(profile.contactName)}" placeholder="שם">
-      <input type="tel" id="sCPhone" value="${esc(profile.contactPhone)}" placeholder="טלפון" dir="ltr">
+    <label class="field">${L('תאריך תחילת הניקיון', 'Clean since')}<input type="date" id="sDate" value="${profile.cleanDate}" max="${dkey()}"></label>
+    <label class="field">${L('למה התחלתי', 'Why I started')}<textarea id="sWhy">${esc(profile.why)}</textarea></label>
+    <label class="field">${L('איש קשר לרגעים קשים <span class="muted">(ספונסר, חבר/ה, מטפל/ת)</span>', 'Contact for hard moments <span class="muted">(sponsor, friend, therapist)</span>')}
+      <input type="text" id="sCName" value="${esc(profile.contactName)}" placeholder="${L('שם', 'Name')}">
+      <input type="tel" id="sCPhone" value="${esc(profile.contactPhone)}" placeholder="${L('טלפון', 'Phone')}" dir="ltr">
     </label>
-    <button class="btn block" id="sSave">שמירה</button>
+    <button class="btn block" id="sSave">${L('שמירה', 'Save')}</button>
     <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
-    <h3>⏰ תזכורת יומית לצ'ק-אין</h3>
-    <label class="field">שעת התזכורת<input type="time" id="sRemTime" value="${reminderTime()}"></label>
-    <label class="check"><input type="checkbox" id="sRemDiscreet" ${profile.reminderDiscreet ? 'checked' : ''}> נוסח דיסקרטי <span class="muted">(בלי שם האפליקציה, אם אחרים רואים את הטלפון)</span></label>
-    <button class="btn block" id="sRemCal" style="margin-top:12px">📅 הוספת תזכורת ליומן של הטלפון</button>
-    <p class="muted small">הדרך הכי אמינה: היומן של הטלפון יזכיר לך כל יום בשעה שבחרת, גם כשהאפליקציה סגורה. אם שינית שעה, אפשר למחוק את האירוע הקודם מהיומן ולהוסיף מחדש.</p>
-    <button class="btn light block" id="sRemNotif">🔔 ${profile.reminderOn ? 'כיבוי התראות מהאפליקציה' : 'הפעלת התראות מהאפליקציה'}</button>
-    <p class="muted small">התראות מהאפליקציה מגיעות כשהיא פתוחה או ברקע (באנדרואיד לפעמים גם כשהיא סגורה). באייפון צריך קודם להתקין אותה למסך הבית.</p>
+    <label class="field" style="margin-top:0">🌐 ${L('שפה / Language', 'Language / שפה')}
+      <select id="sLang"><option value="he" ${HE ? 'selected' : ''}>עברית</option><option value="en" ${HE ? '' : 'selected'}>English</option></select>
+    </label>
     <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
-    <h3>🔒 נעילה בקוד</h3>
+    <h3>${L("⏰ תזכורת יומית לצ'ק-אין", '⏰ Daily check-in reminder')}</h3>
+    <label class="field">${L('שעת התזכורת', 'Reminder time')}<input type="time" id="sRemTime" value="${reminderTime()}"></label>
+    <label class="check"><input type="checkbox" id="sRemDiscreet" ${profile.reminderDiscreet ? 'checked' : ''}> ${L('נוסח דיסקרטי <span class="muted">(בלי שם האפליקציה, אם אחרים רואים את הטלפון)</span>', 'Discreet wording <span class="muted">(without the app name, in case others see your phone)</span>')}</label>
+    <button class="btn block" id="sRemCal" style="margin-top:12px">${L('📅 הוספת תזכורת ליומן של הטלפון', "📅 Add a reminder to your phone's calendar")}</button>
+    <p class="muted small">${L('הדרך הכי אמינה: היומן של הטלפון יזכיר לך כל יום בשעה שבחרת, גם כשהאפליקציה סגורה. אם שינית שעה, אפשר למחוק את האירוע הקודם מהיומן ולהוסיף מחדש.', "The most reliable way: your phone's calendar will remind you every day at the time you chose, even when the app is closed. If you change the time, delete the old event from your calendar and add it again.")}</p>
+    <button class="btn light block" id="sRemNotif">🔔 ${profile.reminderOn ? L('כיבוי התראות מהאפליקציה', 'Turn off app notifications') : L('הפעלת התראות מהאפליקציה', 'Turn on app notifications')}</button>
+    <p class="muted small">${L('התראות מהאפליקציה מגיעות כשהיא פתוחה או ברקע (באנדרואיד לפעמים גם כשהיא סגורה). באייפון צריך קודם להתקין אותה למסך הבית.', "App notifications arrive while it's open or in the background (on Android sometimes even when closed). On iPhone, add it to your home screen first.")}</p>
+    <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
+    <h3>${L('🔒 נעילה בקוד', '🔒 Passcode lock')}</h3>
     ${lockCfg() ? `
-      <p class="muted small">הנעילה פעילה. האפליקציה תבקש את הקוד בכל פתיחה ובכל חזרה מהרקע.</p>
-      <label>נעילה כשיוצאים מהאפליקציה
+      <p class="muted small">${L('הנעילה פעילה. האפליקציה תבקש את הקוד בכל פתיחה ובכל חזרה מהרקע.', 'The lock is on. The app will ask for your code every time it opens or returns from the background.')}</p>
+      <label>${L('נעילה כשיוצאים מהאפליקציה', 'Lock when leaving the app')}
         <select id="sLockAfter">
-          ${[[0, 'מיד'], [60, 'אחרי דקה'], [300, 'אחרי 5 דקות']].map(([v, t]) => `<option value="${v}" ${(lockCfg().after ?? 0) === v ? 'selected' : ''}>${t}</option>`).join('')}
+          ${[[0, L('מיד', 'Immediately')], [60, L('אחרי דקה', 'After 1 minute')], [300, L('אחרי 5 דקות', 'After 5 minutes')]].map(([v, t]) => `<option value="${v}" ${(lockCfg().after ?? 0) === v ? 'selected' : ''}>${t}</option>`).join('')}
         </select>
       </label>
-      <div class="row"><button class="btn light" id="sPinChange">שינוי קוד</button><button class="btn ghost" id="sPinOff">ביטול הנעילה</button></div>
+      <div class="row"><button class="btn light" id="sPinChange">${L('שינוי קוד', 'Change code')}</button><button class="btn ghost" id="sPinOff">${L('ביטול הנעילה', 'Turn off lock')}</button></div>
       <div id="bioRow"></div>` : `
-      <p class="muted small">קוד בן 4 ספרות שיידרש בכל פתיחה, כדי שמי שלוקח את הטלפון לא יוכל לקרוא את היומן. שימו לב: המידע נשמר רק בטלפון, ולכן אין דרך לשחזר קוד שנשכח.</p>
-      <button class="btn light block" id="sPinOn">הפעלת נעילה</button>`}
+      <p class="muted small">${L('קוד בן 4 ספרות שיידרש בכל פתיחה, כדי שמי שלוקח את הטלפון לא יוכל לקרוא את היומן. שימו לב: המידע נשמר רק בטלפון, ולכן אין דרך לשחזר קוד שנשכח.', "A 4-digit code required every time the app opens, so someone holding your phone can't read your journal. Note: your data is stored only on this phone, so a forgotten code can't be recovered.")}</p>
+      <button class="btn light block" id="sPinOn">${L('הפעלת נעילה', 'Turn on lock')}</button>`}
     <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
-    <h3>המידע שלך</h3>
-    <p class="muted small">כל המידע נשמר רק במכשיר הזה ולא נשלח לשום מקום. מחיקת נתוני הדפדפן תמחק גם אותו — כדאי לגבות מדי פעם.</p>
-    <button class="btn light block" id="sExport">⬇️ גיבוי (קובץ JSON, בלי קבצי קול/וידאו)</button>
-    <button class="btn danger block" id="sWipe" style="margin-top:8px">מחיקת כל המידע</button>
-    <button class="btn ghost block" data-close style="margin-top:8px">סגירה</button>
-    <p class="muted small center" style="margin-top:16px">יומנקי היא כלי תומך לתיעוד אישי ולא מחליפה טיפול מקצועי. במצב חירום: מד"א 101, ער"ן 1201.<br><a href="privacy.html">מדיניות פרטיות</a></p>
+    <h3>${L('המידע שלך', 'Your data')}</h3>
+    <p class="muted small">${L('כל המידע נשמר רק במכשיר הזה ולא נשלח לשום מקום. מחיקת נתוני הדפדפן תמחק גם אותו — כדאי לגבות מדי פעם.', "All your data is stored only on this device and is never sent anywhere. Clearing your browser data will delete it too — it's worth backing up now and then.")}</p>
+    <button class="btn light block" id="sExport">${L('⬇️ גיבוי (קובץ JSON, בלי קבצי קול/וידאו)', '⬇️ Backup (JSON file, without voice/video)')}</button>
+    <button class="btn danger block" id="sWipe" style="margin-top:8px">${L('מחיקת כל המידע', 'Delete all data')}</button>
+    <button class="btn ghost block" data-close style="margin-top:8px">${L('סגירה', 'Close')}</button>
+    <p class="muted small center" style="margin-top:16px">${L('יומנקי היא כלי תומך לתיעוד אישי ולא מחליפה טיפול מקצועי. במצב חירום: מד"א 101, ער"ן 1201.', 'Yomanki is a support tool for personal journaling and does not replace professional care. In an emergency, call your local emergency number.')}<br><a href="${PRIVACY_URL}">${L('מדיניות פרטיות', 'Privacy policy')}</a></p>
   `, card => {
+    $('#sLang', card).onchange = e => { LS.set('lang', e.target.value); location.reload(); };
     $('#sSave', card).onclick = () => {
       const newDate = $('#sDate', card).value || profile.cleanDate;
       if (newDate !== profile.cleanDate) LS.set('seen', LS.get('seen', []).filter(id => !/^m\d+$/.test(id)));
@@ -774,7 +844,7 @@ function openSettings() {
         contactName: $('#sCName', card).value.trim(), contactPhone: $('#sCPhone', card).value.trim(),
       });
       LS.set('profile', profile);
-      closeModal(); toast('נשמר'); go(tab);
+      closeModal(); toast(L('נשמר', 'Saved')); go(tab);
     };
     const readReminderForm = () => {
       profile.reminderTime = $('#sRemTime', card).value || '21:00';
@@ -788,24 +858,24 @@ function openSettings() {
       readReminderForm();
       downloadICS();
       profile.reminderCal = true; LS.set('profile', profile);
-      toast('פתח/י את הקובץ ואשר/י הוספה ליומן');
+      toast(L('פתח/י את הקובץ ואשר/י הוספה ליומן', 'Open the file and confirm adding it to your calendar'));
     };
     $('#sRemNotif', card).onclick = async () => {
       readReminderForm();
       if (profile.reminderOn) {
         profile.reminderOn = false;
       } else {
-        if (!('Notification' in window) || !navigator.serviceWorker) return toast('הדפדפן לא תומך בהתראות. אפשר להשתמש בתזכורת ביומן 📅');
+        if (!('Notification' in window) || !navigator.serviceWorker) return toast(L('הדפדפן לא תומך בהתראות. אפשר להשתמש בתזכורת ביומן 📅', "This browser doesn't support notifications. You can use a calendar reminder 📅"));
         const perm = await Notification.requestPermission();
-        if (perm !== 'granted') return toast('ההתראות לא אושרו. אפשר לאשר בהגדרות הטלפון');
+        if (perm !== 'granted') return toast(L('ההתראות לא אושרו. אפשר לאשר בהגדרות הטלפון', "Notifications weren't allowed. You can allow them in your phone settings"));
         profile.reminderOn = true;
         registerPeriodic();
-        notify('התראות הופעלו ✓', `נזכיר לך כל יום ב-${reminderTime()}.`);
+        notify(L('התראות הופעלו ✓', 'Notifications on ✓'), L(`נזכיר לך כל יום ב-${reminderTime()}.`, `We'll remind you every day at ${reminderTime()}.`));
       }
       LS.set('profile', profile);
       syncReminderConfig(); scheduleReminder();
-      $('#sRemNotif', card).textContent = '🔔 ' + (profile.reminderOn ? 'כיבוי התראות מהאפליקציה' : 'הפעלת התראות מהאפליקציה');
-      toast(profile.reminderOn ? 'התראות הופעלו' : 'התראות כובו');
+      $('#sRemNotif', card).textContent = '🔔 ' + (profile.reminderOn ? L('כיבוי התראות מהאפליקציה', 'Turn off app notifications') : L('הפעלת התראות מהאפליקציה', 'Turn on app notifications'));
+      toast(profile.reminderOn ? L('התראות הופעלו', 'Notifications on') : L('התראות כובו', 'Notifications off'));
     };
     $('#sExport', card).onclick = async () => {
       const entries = (await DB.all('entries')).map(({ blob, ...e }) => e);
@@ -815,15 +885,15 @@ function openSettings() {
       a.download = `yomanki-backup-${dkey()}.json`; a.click();
     };
     $('#sWipe', card).onclick = async () => {
-      if (!confirm('למחוק את כל המידע ביומנקי? כולל היומן, ההקלטות והצ\'ק-אינים. אי אפשר לשחזר.')) return;
+      if (!confirm(L("למחוק את כל המידע ביומנקי? כולל היומן, ההקלטות והצ'ק-אינים. אי אפשר לשחזר.", "Delete all your Yomanki data? Including your journal, recordings and check-ins. This can't be undone."))) return;
       await wipeAll(); closeModal(); renderOnboarding();
     };
     $('#sPinOn', card)?.addEventListener('click', setupPin);
     renderBioRow($('#bioRow', card));
-    $('#sLockAfter', card)?.addEventListener('change', e => { LS.set('lock', { ...lockCfg(), after: +e.target.value }); toast('נשמר'); });
-    $('#sPinChange', card)?.addEventListener('click', () => verifyPinThen('הקלד/י את הקוד הנוכחי', setupPin));
-    $('#sPinOff', card)?.addEventListener('click', () => verifyPinThen('הקלד/י את הקוד כדי לבטל את הנעילה', () => {
-      localStorage.removeItem('yomanki_lock'); closeModal(); toast('הנעילה בוטלה');
+    $('#sLockAfter', card)?.addEventListener('change', e => { LS.set('lock', { ...lockCfg(), after: +e.target.value }); toast(L('נשמר', 'Saved')); });
+    $('#sPinChange', card)?.addEventListener('click', () => verifyPinThen(L('הקלד/י את הקוד הנוכחי', 'Enter your current code'), setupPin));
+    $('#sPinOff', card)?.addEventListener('click', () => verifyPinThen(L('הקלד/י את הקוד כדי לבטל את הנעילה', 'Enter your code to turn off the lock'), () => {
+      localStorage.removeItem('yomanki_lock'); closeModal(); toast(L('הנעילה בוטלה', 'Lock turned off'));
     }));
   });
 }
@@ -866,9 +936,9 @@ function pinPad(el, { title, sub, footer = '', onComplete, onCancel }) {
       <div class="pin-dots">${'<i></i>'.repeat(4)}</div>
       <div class="pin-keys">
         ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-n="${n}">${n}</button>`).join('')}
-        <button data-x="cancel" ${onCancel ? '' : 'style="visibility:hidden"'}>ביטול</button>
+        <button data-x="cancel" ${onCancel ? '' : 'style="visibility:hidden"'}>${L('ביטול', 'Cancel')}</button>
         <button data-n="0">0</button>
-        <button data-x="back" aria-label="מחיקה">⌫</button>
+        <button data-x="back" aria-label="${L('מחיקה', 'Delete')}">⌫</button>
       </div>
       ${footer}
     </div>`;
@@ -913,10 +983,10 @@ function showLock(onUnlock) {
     const st = LS.get('lockFails', { n: 0, until: 0 });
     const wait = Math.ceil((st.until - Date.now()) / 1000);
     pinPad(el, {
-      title: 'יומנקי נעולה 🔒',
-      sub: wait > 0 ? `יותר מדי ניסיונות. אפשר לנסות שוב בעוד ${wait} שניות.` : 'הקלד/י את הקוד שלך',
-      footer: (lockCfg()?.bio ? '<button class="btn light block" id="bioBtn" style="margin-top:22px">👆 פתיחה בטביעת אצבע/זיהוי פנים</button>' : '')
-        + '<button class="del" id="forgot" style="margin-top:18px">שכחתי את הקוד</button>',
+      title: L('יומנקי נעולה 🔒', 'Yomanki is locked 🔒'),
+      sub: wait > 0 ? L(`יותר מדי ניסיונות. אפשר לנסות שוב בעוד ${wait} שניות.`, `Too many attempts. Try again in ${wait} seconds.`) : L('הקלד/י את הקוד שלך', 'Enter your code'),
+      footer: (lockCfg()?.bio ? `<button class="btn light block" id="bioBtn" style="margin-top:22px">${L('👆 פתיחה בטביעת אצבע/זיהוי פנים', '👆 Unlock with fingerprint / face')}</button>` : '')
+        + `<button class="del" id="forgot" style="margin-top:18px">${L('שכחתי את הקוד', 'I forgot my code')}</button>`,
       onComplete: async pin => {
         const s = LS.get('lockFails', { n: 0, until: 0 });
         if (Date.now() < s.until) { render(); return false; }
@@ -924,7 +994,7 @@ function showLock(onUnlock) {
         if (await hashPin(pin, cfg.salt) === cfg.hash) { unlock(); return true; }
         s.n++;
         if (s.n >= 5) { s.n = 0; s.until = Date.now() + 30000; LS.set('lockFails', s); setTimeout(render, 460); }
-        else { LS.set('lockFails', s); $('#pinSub', el).textContent = `קוד שגוי. נשארו ${5 - s.n} ניסיונות לפני המתנה קצרה.`; }
+        else { LS.set('lockFails', s); $('#pinSub', el).textContent = L(`קוד שגוי. נשארו ${5 - s.n} ניסיונות לפני המתנה קצרה.`, `Wrong code. ${5 - s.n} ${5 - s.n === 1 ? 'attempt' : 'attempts'} left before a short wait.`); }
         return false;
       },
     });
@@ -940,15 +1010,15 @@ function forgotPin(el, back) {
   el.innerHTML = `
     <div class="pin">
       <div style="font-size:52px">🤔</div>
-      <h2>שכחת את הקוד?</h2>
-      <p>כל המידע ביומנקי נשמר רק בטלפון שלך, ואין לנו עותק שלו. לכן אין דרך לשחזר את הקוד.</p>
-      <p>האפשרות היחידה היא למחוק את כל המידע ולהתחיל מחדש: היומן, ההקלטות והצ'ק-אינים יימחקו לצמיתות.</p>
-      <button class="btn ghost block" id="fBack">חזרה, אולי אזכר</button>
-      <button class="btn danger block" id="fWipe" style="margin-top:10px">מחיקת הכל והתחלה מחדש</button>
+      <h2>${L('שכחת את הקוד?', 'Forgot your code?')}</h2>
+      <p>${L('כל המידע ביומנקי נשמר רק בטלפון שלך, ואין לנו עותק שלו. לכן אין דרך לשחזר את הקוד.', "All your Yomanki data is stored only on your phone, and we have no copy of it. So there's no way to recover the code.")}</p>
+      <p>${L("האפשרות היחידה היא למחוק את כל המידע ולהתחיל מחדש: היומן, ההקלטות והצ'ק-אינים יימחקו לצמיתות.", 'The only option is to delete all data and start over: your journal, recordings and check-ins will be permanently deleted.')}</p>
+      <button class="btn ghost block" id="fBack">${L('חזרה, אולי אזכר', "Back — maybe I'll remember")}</button>
+      <button class="btn danger block" id="fWipe" style="margin-top:10px">${L('מחיקת הכל והתחלה מחדש', 'Delete everything and start over')}</button>
     </div>`;
   $('#fBack', el).onclick = back;
   $('#fWipe', el).onclick = async () => {
-    if (!confirm('בטוח/ה? כל המידע ביומנקי יימחק לצמיתות ואי אפשר לבטל את זה.')) return;
+    if (!confirm(L('בטוח/ה? כל המידע ביומנקי יימחק לצמיתות ואי אפשר לבטל את זה.', "Are you sure? All your Yomanki data will be permanently deleted and this can't be undone."))) return;
     await wipeAll(); el.remove(); renderOnboarding();
   };
 }
@@ -958,16 +1028,16 @@ function setupPin() {
     const host = $('#pinHost', card);
     let first = null;
     const step1 = () => pinPad(host, {
-      title: 'בחירת קוד', sub: 'בחר/י קוד בן 4 ספרות שקל לך לזכור', onCancel: closeModal,
+      title: L('בחירת קוד', 'Choose a code'), sub: L('בחר/י קוד בן 4 ספרות שקל לך לזכור', 'Choose a 4-digit code that is easy for you to remember'), onCancel: closeModal,
       onComplete: async pin => { first = pin; step2(); return true; },
     });
     const step2 = () => pinPad(host, {
-      title: 'אימות הקוד', sub: 'הקלד/י את אותו קוד שוב', onCancel: closeModal,
+      title: L('אימות הקוד', 'Confirm code'), sub: L('הקלד/י את אותו קוד שוב', 'Enter the same code again'), onCancel: closeModal,
       onComplete: async pin => {
-        if (pin !== first) { toast('הקודים לא תואמים. מתחילים מחדש'); step1(); return true; }
+        if (pin !== first) { toast(L('הקודים לא תואמים. מתחילים מחדש', "The codes don't match. Let's start over")); step1(); return true; }
         const salt = newSalt();
         LS.set('lock', { ...(lockCfg() || {}), salt, hash: await hashPin(pin, salt), setAt: Date.now() });
-        closeModal(); toast('הנעילה הופעלה 🔒');
+        closeModal(); toast(L('הנעילה הופעלה 🔒', 'Lock turned on 🔒'));
         return true;
       },
     });
@@ -977,7 +1047,7 @@ function setupPin() {
 
 function verifyPinThen(sub, action) {
   openModal('<div id="pinHost"></div>', card => pinPad($('#pinHost', card), {
-    title: 'הקוד הנוכחי', sub, onCancel: closeModal,
+    title: L('הקוד הנוכחי', 'Current code'), sub, onCancel: closeModal,
     onComplete: async pin => {
       const c = lockCfg();
       if (await hashPin(pin, c.salt) !== c.hash) return false;
@@ -1000,8 +1070,8 @@ async function bioEnroll() {
   try {
     const cred = await navigator.credentials.create({ signal, publicKey: {
       challenge: crypto.getRandomValues(new Uint8Array(32)),
-      rp: { name: 'יומנקי', id: location.hostname },
-      user: { id: crypto.getRandomValues(new Uint8Array(16)), name: 'yomanki', displayName: 'יומנקי' },
+      rp: { name: L('יומנקי', 'Yomanki'), id: location.hostname },
+      user: { id: crypto.getRandomValues(new Uint8Array(16)), name: 'yomanki', displayName: L('יומנקי', 'Yomanki') },
       pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
       authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' },
       attestation: 'none', timeout: 60000,
@@ -1036,20 +1106,20 @@ async function bioVerify() {
 async function renderBioRow(host) {
   if (!host) return;
   if (!(await bioAvailable())) {
-    host.innerHTML = '<p class="muted small" style="margin-top:10px">פתיחה בטביעת אצבע/זיהוי פנים לא זמינה במכשיר או בדפדפן הזה.</p>';
+    host.innerHTML = `<p class="muted small" style="margin-top:10px">${L('פתיחה בטביעת אצבע/זיהוי פנים לא זמינה במכשיר או בדפדפן הזה.', "Fingerprint / face unlock isn't available on this device or browser.")}</p>`;
     return;
   }
   const on = !!lockCfg()?.bio;
-  host.innerHTML = `<button class="btn ${on ? 'ghost' : 'light'} block" id="sBio" style="margin-top:10px">👆 ${on ? 'ביטול פתיחה בטביעת אצבע/זיהוי פנים' : 'הפעלת פתיחה בטביעת אצבע/זיהוי פנים'}</button>
-    <p class="muted small">${on ? 'אפשר לפתוח בטביעת אצבע או בזיהוי פנים. הקוד תמיד נשאר כגיבוי.' : 'במקום להקליד קוד בכל פעם. הקוד נשאר כגיבוי.'}</p>`;
+  host.innerHTML = `<button class="btn ${on ? 'ghost' : 'light'} block" id="sBio" style="margin-top:10px">👆 ${on ? L('ביטול פתיחה בטביעת אצבע/זיהוי פנים', 'Turn off fingerprint / face unlock') : L('הפעלת פתיחה בטביעת אצבע/זיהוי פנים', 'Turn on fingerprint / face unlock')}</button>
+    <p class="muted small">${on ? L('אפשר לפתוח בטביעת אצבע או בזיהוי פנים. הקוד תמיד נשאר כגיבוי.', 'You can unlock with your fingerprint or face. Your code always stays as a backup.') : L('במקום להקליד קוד בכל פעם. הקוד נשאר כגיבוי.', 'Instead of typing your code every time. Your code stays as a backup.')}</p>`;
   $('#sBio', host).onclick = async () => {
     if (on) {
       const { bio, ...rest } = lockCfg(); LS.set('lock', rest);
-      toast('פתיחה בטביעת אצבע/זיהוי פנים בוטלה');
+      toast(L('פתיחה בטביעת אצבע/זיהוי פנים בוטלה', 'Fingerprint / face unlock turned off'));
     } else if (await bioEnroll()) {
-      toast('פתיחה בטביעת אצבע/זיהוי פנים הופעלה 👆');
+      toast(L('פתיחה בטביעת אצבע/זיהוי פנים הופעלה 👆', 'Fingerprint / face unlock turned on 👆'));
     } else {
-      return toast('לא הצלחנו להפעיל. נסה/י שוב');
+      return toast(L('לא הצלחנו להפעיל. נסה/י שוב', "We couldn't turn it on. Please try again"));
     }
     renderBioRow(host);
   };
@@ -1074,8 +1144,8 @@ const APP_URL = location.origin + location.pathname.replace(/index\.html$/, '');
 let reminderTimer = null;
 const reminderTime = () => profile?.reminderTime || '21:00';
 const reminderText = () => profile?.reminderDiscreet
-  ? { title: 'זמן ליומן ✍️', body: 'כמה דקות לעצמך.' }
-  : { title: "יומנקי · צ'ק-אין יומי 📝", body: "איך עבר היום? דקה אחת של צ'ק-אין." };
+  ? { title: L('זמן ליומן ✍️', 'Journal time ✍️'), body: L('כמה דקות לעצמך.', 'A few minutes for yourself.') }
+  : { title: L("יומנקי · צ'ק-אין יומי 📝", 'Yomanki · Daily check-in 📝'), body: L("איך עבר היום? דקה אחת של צ'ק-אין.", 'How was your day? One minute of check-in.') };
 const msUntilReminder = () => {
   const [h, m] = reminderTime().split(':').map(Number);
   const t = new Date(); t.setHours(h, m, 0, 0);
@@ -1151,21 +1221,21 @@ function downloadICS() {
 }
 
 /* ---------- שיתוף ---------- */
-const SHARE_TEXT = "יומנקי: יומן החלמה אישי עם כתיבה, קול ווידאו, צ'ק-אין יומי ואסימונים על כל הישג. חינם, וכל המידע נשאר רק בטלפון 🌱";
+const SHARE_TEXT = L("יומנקי: יומן החלמה אישי עם כתיבה, קול ווידאו, צ'ק-אין יומי ואסימונים על כל הישג. חינם, וכל המידע נשאר רק בטלפון 🌱", 'Yomanki: a personal recovery journal with writing, voice and video, a daily check-in and tokens for every milestone. Free, and everything stays on your phone 🌱');
 function openShare() {
   const full = `${SHARE_TEXT}\n${APP_URL}`;
   openModal(`
-    <div class="center"><div style="font-size:48px">💚</div><h2>שיתוף יומנקי</h2>
-    <p class="muted">מכירים מישהו שזה יכול לעזור לו? שלחו לו את הקישור.<br>המידע שלך לא נשלח, רק הקישור לאפליקציה.</p></div>
-    <a class="call" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(full)}"><span>🟢 וואטסאפ</span><span>שליחה</span></a>
-    <a class="call" target="_blank" rel="noopener" href="https://t.me/share/url?url=${encodeURIComponent(APP_URL)}&text=${encodeURIComponent(SHARE_TEXT)}"><span>✈️ טלגרם</span><span>שליחה</span></a>
-    ${navigator.share ? '<button class="btn light block" id="shNative" style="margin-top:8px">📤 אפליקציה אחרת…</button>' : ''}
-    <button class="btn ghost block" id="shCopy" style="margin-top:8px">🔗 העתקת הקישור</button>
-    <button class="btn block" data-close style="margin-top:8px">סגירה</button>
+    <div class="center"><div style="font-size:48px">💚</div><h2>${L('שיתוף יומנקי', 'Share Yomanki')}</h2>
+    <p class="muted">${L('מכירים מישהו שזה יכול לעזור לו? שלחו לו את הקישור.<br>המידע שלך לא נשלח, רק הקישור לאפליקציה.', 'Know someone it could help? Send them the link.<br>Your data is never sent — only the link to the app.')}</p></div>
+    <a class="call" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(full)}"><span>🟢 ${L('וואטסאפ', 'WhatsApp')}</span><span>${L('שליחה', 'Send')}</span></a>
+    <a class="call" target="_blank" rel="noopener" href="https://t.me/share/url?url=${encodeURIComponent(APP_URL)}&text=${encodeURIComponent(SHARE_TEXT)}"><span>✈️ ${L('טלגרם', 'Telegram')}</span><span>${L('שליחה', 'Send')}</span></a>
+    ${navigator.share ? `<button class="btn light block" id="shNative" style="margin-top:8px">${L('📤 אפליקציה אחרת…', '📤 Another app…')}</button>` : ''}
+    <button class="btn ghost block" id="shCopy" style="margin-top:8px">${L('🔗 העתקת הקישור', '🔗 Copy link')}</button>
+    <button class="btn block" data-close style="margin-top:8px">${L('סגירה', 'Close')}</button>
   `, card => {
-    $('#shNative', card)?.addEventListener('click', () => navigator.share({ title: 'יומנקי', text: SHARE_TEXT, url: APP_URL }).catch(() => {}));
+    $('#shNative', card)?.addEventListener('click', () => navigator.share({ title: L('יומנקי', 'Yomanki'), text: SHARE_TEXT, url: APP_URL }).catch(() => {}));
     $('#shCopy', card).onclick = async () => {
-      try { await navigator.clipboard.writeText(full); toast('הקישור הועתק'); } catch { prompt('העתיקו את הקישור:', APP_URL); }
+      try { await navigator.clipboard.writeText(full); toast(L('הקישור הועתק', 'Link copied')); } catch { prompt(L('העתיקו את הקישור:', 'Copy the link:'), APP_URL); }
     };
   });
 }
@@ -1176,12 +1246,12 @@ function celebrate(tokens) {
   const isMilestone = !!main.d;
   openModal(`
     <div class="center">
-      <p class="muted">${isMilestone ? 'אסימון חדש!' : 'הישג חדש!'}</p>
+      <p class="muted">${isMilestone ? L('אסימון חדש!', 'New token!') : L('הישג חדש!', 'New achievement!')}</p>
       <div class="coin big" style="background:${main.color}">${main.coin}</div>
       <h1>${main.name}</h1>
-      <p>${isMilestone ? `${main.d} ${main.d === 1 ? 'יום' : 'ימים'} נקיים. זה לא מזל — זו בחירה שעשית כל יום מחדש. 🎉` : 'כל הרגל טוב הוא לבנה בבית החדש שאת/ה בונה. 🎉'}</p>
-      ${tokens.length > 1 ? `<p class="muted small">ועוד: ${tokens.filter(t => t !== main).map(t => t.name).join(' · ')}</p>` : ''}
-      <button class="btn block" id="celebOk">יש! 💚</button>
+      <p>${isMilestone ? L(`${main.d} ${nDays(main.d)} נקיים. זה לא מזל — זו בחירה שעשית כל יום מחדש. 🎉`, `${main.d} clean ${nDays(main.d)}. That's not luck — it's a choice you made again every day. 🎉`) : L('כל הרגל טוב הוא לבנה בבית החדש שאת/ה בונה. 🎉', "Every good habit is a brick in the new home you're building. 🎉")}</p>
+      ${tokens.length > 1 ? `<p class="muted small">${L('ועוד:', 'Also:')} ${tokens.filter(t => t !== main).map(t => t.name).join(' · ')}</p>` : ''}
+      <button class="btn block" id="celebOk">${L('יש! 💚', 'Yes! 💚')}</button>
     </div>`, card => {
     $('#celebOk', card).onclick = () => {
       closeModal();
@@ -1206,12 +1276,12 @@ function askRating() {
   openModal(`
     <div class="center">
       <div style="font-size:48px">⭐</div>
-      <h2>עוד אבן דרך. כל הכבוד!</h2>
-      <p>אם יומנקי עוזר לך, דירוג קצר בחנות יעזור לאנשים נוספים בדרך למצוא אותו. זה לוקח פחות מדקה.</p>
-      <button class="btn block" id="rateGo">⭐ לדרג בחנות</button>
-      <button class="btn light block" id="rateLater" style="margin-top:10px">אולי אחר כך</button>
-      <button class="del" id="rateNo" style="margin-top:14px">לא, תודה</button>
-      <p class="muted small" style="margin-top:14px">שימו לב: ביקורות ב-Google Play מוצגות עם השם של חשבון הגוגל שלך. אפשר לתת דירוג בכוכבים בלי לכתוב כלום.</p>
+      <h2>${L('עוד אבן דרך. כל הכבוד!', 'Another milestone. Well done!')}</h2>
+      <p>${L('אם יומנקי עוזר לך, דירוג קצר בחנות יעזור לאנשים נוספים בדרך למצוא אותו. זה לוקח פחות מדקה.', 'If Yomanki helps you, a quick rating in the store will help others on the same road find it. It takes less than a minute.')}</p>
+      <button class="btn block" id="rateGo">${L('⭐ לדרג בחנות', '⭐ Rate in the store')}</button>
+      <button class="btn light block" id="rateLater" style="margin-top:10px">${L('אולי אחר כך', 'Maybe later')}</button>
+      <button class="del" id="rateNo" style="margin-top:14px">${L('לא, תודה', 'No, thanks')}</button>
+      <p class="muted small" style="margin-top:14px">${L('שימו לב: ביקורות ב-Google Play מוצגות עם השם של חשבון הגוגל שלך. אפשר לתת דירוג בכוכבים בלי לכתוב כלום.', 'Note: Google Play reviews are shown with your Google account name. You can give a star rating without writing anything.')}</p>
     </div>`, card => {
     $('#rateGo', card).onclick = () => { LS.set('rate', { ...r, state: 'done' }); closeModal(); window.open(PLAY_URL, '_blank'); };
     $('#rateLater', card).onclick = () => { LS.set('rate', { state: r.later >= 1 ? 'no' : 'new', later: r.later + 1 }); closeModal(); };
@@ -1242,6 +1312,14 @@ function confetti() {
 }
 
 /* ---------- הפעלה ---------- */
+if (!HE) {
+  document.title = 'Yomanki';
+  const tabNames = { home: 'Home', journal: 'Journal', checkin: 'Check-in', tokens: 'Tokens', insights: 'Insights' };
+  $$('.tabbar button').forEach(b => { const ic = b.querySelector('span'); b.textContent = tabNames[b.dataset.tab]; b.prepend(ic); });
+  $('#sosBtn').textContent = 'Hard moment? 🤍';
+  $('#settingsBtn').setAttribute('aria-label', 'Settings');
+  $('.brand span').textContent = 'Yomanki';
+}
 $$('.tabbar button').forEach(b => b.onclick = () => go(b.dataset.tab));
 $('#settingsBtn').onclick = openSettings;
 $('#sosBtn').onclick = openSOS;

@@ -72,7 +72,7 @@ input:focus, textarea:focus { outline: 2px solid var(--primary); border-color: t
 .q { padding: 14px 0; border-bottom: 1px solid var(--line); }
 .q:last-child { border-bottom: 0; }
 .q-head { display: flex; justify-content: space-between; align-items: center; font-weight: 700; }
-.q-val { font-size: 22px; min-width: 70px; text-align: left; }
+.q-val { font-size: 22px; min-width: 70px; text-align: end; }
 .q-scale { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; }
 input[type=range] { width: 100%; accent-color: var(--primary); height: 32px; }
 
@@ -93,7 +93,7 @@ input[type=range] { width: 100%; accent-color: var(--primary); height: 32px; }
 .del { background: none; border: 0; color: var(--muted); font-size: 13px; }
 .rec-area { text-align: center; padding: 10px 0; }
 .rec-timer { font-size: 32px; font-weight: 800; font-variant-numeric: tabular-nums; margin: 10px 0; }
-.rec-dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: var(--danger); animation: blink 1s infinite; margin-left: 6px; }
+.rec-dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: var(--danger); animation: blink 1s infinite; margin-inline-end: 6px; }
 @keyframes blink { 50% { opacity: .2; } }
 .badge { display: inline-block; background: var(--primary-soft); color: var(--primary); border-radius: 99px; padding: 2px 10px; font-size: 12px; font-weight: 700; }
 
@@ -111,7 +111,7 @@ input[type=range] { width: 100%; accent-color: var(--primary); height: 32px; }
 .stat { background: var(--card); border-radius: 16px; padding: 14px; box-shadow: var(--shadow); }
 .stat b { display: block; font-size: 26px; }
 .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; margin-top: 8px; }
-.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-left: 5px; vertical-align: -1px; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-inline-end: 5px; vertical-align: -1px; }
 svg.chart { width: 100%; height: auto; display: block; }
 
 /* tabbar */
