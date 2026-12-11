@@ -277,7 +277,7 @@ function renderOnboarding() {
   <div class="onb">
     <div class="hero">
       <img class="logo" src="icon.svg" alt="">
-      <h1>${L('ברוכים הבאים ליומנקי', 'Welcome to Yomanki')}</h1>
+      <h1>${L('ברוכים הבאים ליומנקי', 'Welcome to Yomanaki')}</h1>
       <p class="muted">${L("היומן האישי שלך לדרך החדשה. כתיבה, קול ווידאו, צ'ק-אין יומי ואסימונים על כל הישג.<br>הכל נשמר רק במכשיר שלך.", 'Your personal journal for the road ahead. Writing, voice and video, a daily check-in and tokens for every milestone.<br>Everything stays on your device.')}</p>
     </div>
     <div class="card">
@@ -297,7 +297,7 @@ function renderOnboarding() {
       </label>
       <button class="btn block" id="oGo">${L('מתחילים 🌱', "Let's begin 🌱")}</button>
     </div>
-    <p class="muted small center">${L('יומנקי היא כלי תומך ולא מחליפה טיפול מקצועי.', 'Yomanki is a support tool and does not replace professional care.')} · <a href="${PRIVACY_URL}">${L('מדיניות פרטיות', 'Privacy policy')}</a></p>
+    <p class="muted small center">${L('יומנקי היא כלי תומך ולא מחליפה טיפול מקצועי.', 'Yomanaki is a support tool and does not replace professional care.')} · <a href="${PRIVACY_URL}">${L('מדיניות פרטיות', 'Privacy policy')}</a></p>
   </div>`;
   $('#oGo').onclick = async () => {
     const name = $('#oName').value.trim();
@@ -365,7 +365,7 @@ async function renderHome() {
 
     ${profile.bestStreak > days ? `<p class="muted center" style="margin-top:18px">${L(`השיא שלך: ${profile.bestStreak} ימים. כל יום מקרב אותך אליו 💚`, `Your record: ${profile.bestStreak} days. Every day brings you closer 💚`)}</p>` : ''}
 
-    <button class="btn ghost block" id="shareBtn" style="margin-top:22px">${L('💚 שיתוף יומנקי עם מישהו שזה יכול לעזור לו', '💚 Share Yomanki with someone it could help')}</button>
+    <button class="btn ghost block" id="shareBtn" style="margin-top:22px">${L('💚 שיתוף יומנקי עם מישהו שזה יכול לעזור לו', '💚 Share Yomanaki with someone it could help')}</button>
   `;
   $('#shareBtn').onclick = openShare;
   $('#setRem')?.addEventListener('click', openSettings);
@@ -832,7 +832,7 @@ function openSettings() {
     <button class="btn light block" id="sExport">${L('⬇️ גיבוי (קובץ JSON, בלי קבצי קול/וידאו)', '⬇️ Backup (JSON file, without voice/video)')}</button>
     <button class="btn danger block" id="sWipe" style="margin-top:8px">${L('מחיקת כל המידע', 'Delete all data')}</button>
     <button class="btn ghost block" data-close style="margin-top:8px">${L('סגירה', 'Close')}</button>
-    <p class="muted small center" style="margin-top:16px">${L('יומנקי היא כלי תומך לתיעוד אישי ולא מחליפה טיפול מקצועי. במצב חירום: מד"א 101, ער"ן 1201.', 'Yomanki is a support tool for personal journaling and does not replace professional care. In an emergency, call your local emergency number.')}<br><a href="${PRIVACY_URL}">${L('מדיניות פרטיות', 'Privacy policy')}</a></p>
+    <p class="muted small center" style="margin-top:16px">${L('יומנקי היא כלי תומך לתיעוד אישי ולא מחליפה טיפול מקצועי. במצב חירום: מד"א 101, ער"ן 1201.', 'Yomanaki is a support tool for personal journaling and does not replace professional care. In an emergency, call your local emergency number.')}<br><a href="${PRIVACY_URL}">${L('מדיניות פרטיות', 'Privacy policy')}</a></p>
   `, card => {
     $('#sLang', card).onchange = e => { LS.set('lang', e.target.value); location.reload(); };
     $('#sSave', card).onclick = () => {
@@ -885,7 +885,7 @@ function openSettings() {
       a.download = `yomanki-backup-${dkey()}.json`; a.click();
     };
     $('#sWipe', card).onclick = async () => {
-      if (!confirm(L("למחוק את כל המידע ביומנקי? כולל היומן, ההקלטות והצ'ק-אינים. אי אפשר לשחזר.", "Delete all your Yomanki data? Including your journal, recordings and check-ins. This can't be undone."))) return;
+      if (!confirm(L("למחוק את כל המידע ביומנקי? כולל היומן, ההקלטות והצ'ק-אינים. אי אפשר לשחזר.", "Delete all your Yomanaki data? Including your journal, recordings and check-ins. This can't be undone."))) return;
       await wipeAll(); closeModal(); renderOnboarding();
     };
     $('#sPinOn', card)?.addEventListener('click', setupPin);
@@ -983,7 +983,7 @@ function showLock(onUnlock) {
     const st = LS.get('lockFails', { n: 0, until: 0 });
     const wait = Math.ceil((st.until - Date.now()) / 1000);
     pinPad(el, {
-      title: L('יומנקי נעולה 🔒', 'Yomanki is locked 🔒'),
+      title: L('יומנקי נעולה 🔒', 'Yomanaki is locked 🔒'),
       sub: wait > 0 ? L(`יותר מדי ניסיונות. אפשר לנסות שוב בעוד ${wait} שניות.`, `Too many attempts. Try again in ${wait} seconds.`) : L('הקלד/י את הקוד שלך', 'Enter your code'),
       footer: (lockCfg()?.bio ? `<button class="btn light block" id="bioBtn" style="margin-top:22px">${L('👆 פתיחה בטביעת אצבע/זיהוי פנים', '👆 Unlock with fingerprint / face')}</button>` : '')
         + `<button class="del" id="forgot" style="margin-top:18px">${L('שכחתי את הקוד', 'I forgot my code')}</button>`,
@@ -1011,14 +1011,14 @@ function forgotPin(el, back) {
     <div class="pin">
       <div style="font-size:52px">🤔</div>
       <h2>${L('שכחת את הקוד?', 'Forgot your code?')}</h2>
-      <p>${L('כל המידע ביומנקי נשמר רק בטלפון שלך, ואין לנו עותק שלו. לכן אין דרך לשחזר את הקוד.', "All your Yomanki data is stored only on your phone, and we have no copy of it. So there's no way to recover the code.")}</p>
+      <p>${L('כל המידע ביומנקי נשמר רק בטלפון שלך, ואין לנו עותק שלו. לכן אין דרך לשחזר את הקוד.', "All your Yomanaki data is stored only on your phone, and we have no copy of it. So there's no way to recover the code.")}</p>
       <p>${L("האפשרות היחידה היא למחוק את כל המידע ולהתחיל מחדש: היומן, ההקלטות והצ'ק-אינים יימחקו לצמיתות.", 'The only option is to delete all data and start over: your journal, recordings and check-ins will be permanently deleted.')}</p>
       <button class="btn ghost block" id="fBack">${L('חזרה, אולי אזכר', "Back — maybe I'll remember")}</button>
       <button class="btn danger block" id="fWipe" style="margin-top:10px">${L('מחיקת הכל והתחלה מחדש', 'Delete everything and start over')}</button>
     </div>`;
   $('#fBack', el).onclick = back;
   $('#fWipe', el).onclick = async () => {
-    if (!confirm(L('בטוח/ה? כל המידע ביומנקי יימחק לצמיתות ואי אפשר לבטל את זה.', "Are you sure? All your Yomanki data will be permanently deleted and this can't be undone."))) return;
+    if (!confirm(L('בטוח/ה? כל המידע ביומנקי יימחק לצמיתות ואי אפשר לבטל את זה.', "Are you sure? All your Yomanaki data will be permanently deleted and this can't be undone."))) return;
     await wipeAll(); el.remove(); renderOnboarding();
   };
 }
@@ -1070,8 +1070,8 @@ async function bioEnroll() {
   try {
     const cred = await navigator.credentials.create({ signal, publicKey: {
       challenge: crypto.getRandomValues(new Uint8Array(32)),
-      rp: { name: L('יומנקי', 'Yomanki'), id: location.hostname },
-      user: { id: crypto.getRandomValues(new Uint8Array(16)), name: 'yomanki', displayName: L('יומנקי', 'Yomanki') },
+      rp: { name: L('יומנקי', 'Yomanaki'), id: location.hostname },
+      user: { id: crypto.getRandomValues(new Uint8Array(16)), name: 'yomanki', displayName: L('יומנקי', 'Yomanaki') },
       pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
       authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' },
       attestation: 'none', timeout: 60000,
@@ -1145,7 +1145,7 @@ let reminderTimer = null;
 const reminderTime = () => profile?.reminderTime || '21:00';
 const reminderText = () => profile?.reminderDiscreet
   ? { title: L('זמן ליומן ✍️', 'Journal time ✍️'), body: L('כמה דקות לעצמך.', 'A few minutes for yourself.') }
-  : { title: L("יומנקי · צ'ק-אין יומי 📝", 'Yomanki · Daily check-in 📝'), body: L("איך עבר היום? דקה אחת של צ'ק-אין.", 'How was your day? One minute of check-in.') };
+  : { title: L("יומנקי · צ'ק-אין יומי 📝", 'Yomanaki · Daily check-in 📝'), body: L("איך עבר היום? דקה אחת של צ'ק-אין.", 'How was your day? One minute of check-in.') };
 const msUntilReminder = () => {
   const [h, m] = reminderTime().split(':').map(Number);
   const t = new Date(); t.setHours(h, m, 0, 0);
@@ -1205,7 +1205,7 @@ function downloadICS() {
   const icsEsc = s => s.replace(/([,;\\])/g, '\\$1');
   const url = APP_URL + '?tab=checkin';
   const lines = [
-    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Yomanki//HE', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Yomanaki//HE', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
     'BEGIN:VEVENT',
     `UID:yomanki-daily-${Date.now()}@yomanki`,
     `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').split('.')[0]}Z`,
@@ -1221,11 +1221,11 @@ function downloadICS() {
 }
 
 /* ---------- שיתוף ---------- */
-const SHARE_TEXT = L("יומנקי: יומן החלמה אישי עם כתיבה, קול ווידאו, צ'ק-אין יומי ואסימונים על כל הישג. חינם, וכל המידע נשאר רק בטלפון 🌱", 'Yomanki: a personal recovery journal with writing, voice and video, a daily check-in and tokens for every milestone. Free, and everything stays on your phone 🌱');
+const SHARE_TEXT = L("יומנקי: יומן החלמה אישי עם כתיבה, קול ווידאו, צ'ק-אין יומי ואסימונים על כל הישג. חינם, וכל המידע נשאר רק בטלפון 🌱", 'Yomanaki: a personal recovery journal with writing, voice and video, a daily check-in and tokens for every milestone. Free, and everything stays on your phone 🌱');
 function openShare() {
   const full = `${SHARE_TEXT}\n${APP_URL}`;
   openModal(`
-    <div class="center"><div style="font-size:48px">💚</div><h2>${L('שיתוף יומנקי', 'Share Yomanki')}</h2>
+    <div class="center"><div style="font-size:48px">💚</div><h2>${L('שיתוף יומנקי', 'Share Yomanaki')}</h2>
     <p class="muted">${L('מכירים מישהו שזה יכול לעזור לו? שלחו לו את הקישור.<br>המידע שלך לא נשלח, רק הקישור לאפליקציה.', 'Know someone it could help? Send them the link.<br>Your data is never sent — only the link to the app.')}</p></div>
     <a class="call" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(full)}"><span>🟢 ${L('וואטסאפ', 'WhatsApp')}</span><span>${L('שליחה', 'Send')}</span></a>
     <a class="call" target="_blank" rel="noopener" href="https://t.me/share/url?url=${encodeURIComponent(APP_URL)}&text=${encodeURIComponent(SHARE_TEXT)}"><span>✈️ ${L('טלגרם', 'Telegram')}</span><span>${L('שליחה', 'Send')}</span></a>
@@ -1233,7 +1233,7 @@ function openShare() {
     <button class="btn ghost block" id="shCopy" style="margin-top:8px">${L('🔗 העתקת הקישור', '🔗 Copy link')}</button>
     <button class="btn block" data-close style="margin-top:8px">${L('סגירה', 'Close')}</button>
   `, card => {
-    $('#shNative', card)?.addEventListener('click', () => navigator.share({ title: L('יומנקי', 'Yomanki'), text: SHARE_TEXT, url: APP_URL }).catch(() => {}));
+    $('#shNative', card)?.addEventListener('click', () => navigator.share({ title: L('יומנקי', 'Yomanaki'), text: SHARE_TEXT, url: APP_URL }).catch(() => {}));
     $('#shCopy', card).onclick = async () => {
       try { await navigator.clipboard.writeText(full); toast(L('הקישור הועתק', 'Link copied')); } catch { prompt(L('העתיקו את הקישור:', 'Copy the link:'), APP_URL); }
     };
@@ -1277,7 +1277,7 @@ function askRating() {
     <div class="center">
       <div style="font-size:48px">⭐</div>
       <h2>${L('עוד אבן דרך. כל הכבוד!', 'Another milestone. Well done!')}</h2>
-      <p>${L('אם יומנקי עוזר לך, דירוג קצר בחנות יעזור לאנשים נוספים בדרך למצוא אותו. זה לוקח פחות מדקה.', 'If Yomanki helps you, a quick rating in the store will help others on the same road find it. It takes less than a minute.')}</p>
+      <p>${L('אם יומנקי עוזר לך, דירוג קצר בחנות יעזור לאנשים נוספים בדרך למצוא אותו. זה לוקח פחות מדקה.', 'If Yomanaki helps you, a quick rating in the store will help others on the same road find it. It takes less than a minute.')}</p>
       <button class="btn block" id="rateGo">${L('⭐ לדרג בחנות', '⭐ Rate in the store')}</button>
       <button class="btn light block" id="rateLater" style="margin-top:10px">${L('אולי אחר כך', 'Maybe later')}</button>
       <button class="del" id="rateNo" style="margin-top:14px">${L('לא, תודה', 'No, thanks')}</button>
@@ -1313,12 +1313,12 @@ function confetti() {
 
 /* ---------- הפעלה ---------- */
 if (!HE) {
-  document.title = 'Yomanki';
+  document.title = 'Yomanaki';
   const tabNames = { home: 'Home', journal: 'Journal', checkin: 'Check-in', tokens: 'Tokens', insights: 'Insights' };
   $$('.tabbar button').forEach(b => { const ic = b.querySelector('span'); b.textContent = tabNames[b.dataset.tab]; b.prepend(ic); });
   $('#sosBtn').textContent = 'Hard moment? 🤍';
   $('#settingsBtn').setAttribute('aria-label', 'Settings');
-  $('.brand span').textContent = 'Yomanki';
+  $('.brand span').textContent = 'Yomanaki';
 }
 $$('.tabbar button').forEach(b => b.onclick = () => go(b.dataset.tab));
 $('#settingsBtn').onclick = openSettings;
