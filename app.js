@@ -190,6 +190,14 @@ let clockTimer = null;
 const addictionShort = () => (ADDICTIONS[profile?.addiction] || ADDICTIONS.drugs).short;
 const cleanStart = () => parseKey(profile.cleanDate).getTime();
 const daysClean = () => Math.max(0, Math.floor((Date.now() - cleanStart()) / DAY));
+const validCleanDate = k => /^\d{4}-\d{2}-\d{2}$/.test(k) && k >= '1930-01-01' && k <= dkey();
+/* אישור מיידי מתחת לשדה התאריך, כדי שיהיה ברור ממתי סופרים */
+const cleanDateHint = k => {
+  if (!validCleanDate(k)) return '';
+  const n = Math.max(0, Math.floor((Date.now() - parseKey(k).getTime()) / DAY));
+  const date = parseKey(k).toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' });
+  return L(`✓ סופרים מ־${date}: ${n.toLocaleString(LOCALE)} ${nDays(n)}`, `✓ Counting from ${date}: ${n.toLocaleString(LOCALE)} ${nDays(n)}`);
+};
 const dayNumberAt = ts => Math.max(0, Math.floor((ts - cleanStart()) / DAY)) + 1;
 
 async function computeStats() {
@@ -290,8 +298,10 @@ function renderOnboarding() {
         </select>
       </label>
       <label class="field">${L('מאיזה תאריך את/ה נקי/ה? <span class="muted">(יום הגמילה)</span>', 'Since what date have you been clean? <span class="muted">(your quit date)</span>')}
-        <input type="date" id="oDate" value="${dkey()}" max="${dkey()}">
+        <input type="date" id="oDate" max="${dkey()}">
+        <span class="muted" id="oDateHint" aria-live="polite">${L('אפשר לבחור גם תאריך מלפני שנים. בלוח השנה, לחיצה על השנה מחליפה שנה.', 'It can be years ago. In the calendar, tap the year to change it.')}</span>
       </label>
+      <button type="button" class="btn light" id="oToday">${L('התחלתי היום', 'I started today')}</button>
       <label class="field">${L('למה את/ה עושה את זה? <span class="muted">(נציג לך את זה ברגעים קשים)</span>', 'Why are you doing this? <span class="muted">(we\'ll show it to you in hard moments)</span>')}
         <textarea id="oWhy" placeholder="${L('בשביל הילדים שלי, בשביל הבריאות, כדי להרגיש שוב חופשי/ה...', 'For my kids, for my health, to feel free again...')}"></textarea>
       </label>
@@ -299,11 +309,16 @@ function renderOnboarding() {
     </div>
     <p class="muted small center">${L('יומנקי היא כלי תומך ולא מחליפה טיפול מקצועי.', 'Yomanaki is a support tool and does not replace professional care.')} · <a href="${PRIVACY_URL}">${L('מדיניות פרטיות', 'Privacy policy')}</a></p>
   </div>`;
+  const showHint = () => { const h = cleanDateHint($('#oDate').value); if (h) $('#oDateHint').textContent = h; };
+  $('#oDate').onchange = showHint;
+  $('#oToday').onclick = () => { $('#oDate').value = dkey(); showHint(); };
   $('#oGo').onclick = async () => {
     const name = $('#oName').value.trim();
     if (!name) { $('#oName').focus(); return toast(L('נשמח לדעת איך לקרוא לך', "We'd love to know what to call you")); }
+    const cleanDate = $('#oDate').value;
+    if (!validCleanDate(cleanDate)) { $('#oDate').focus(); return toast(L('צריך לבחור מאיזה תאריך לספור', 'Please choose the date to count from')); }
     profile = {
-      name, addiction: $('#oAdd').value, cleanDate: $('#oDate').value || dkey(),
+      name, addiction: $('#oAdd').value, cleanDate,
       why: $('#oWhy').value.trim(), contactName: '', contactPhone: '',
       createdAt: Date.now(), relapses: [], bestStreak: 0,
     };
@@ -794,7 +809,8 @@ function openSettings() {
     <label class="field">${L('ממה את/ה נגמל/ת?', 'What are you recovering from?')}
       <select id="sAdd">${Object.entries(ADDICTIONS).map(([k, v]) => `<option value="${k}" ${k === profile.addiction ? 'selected' : ''}>${v.label}</option>`).join('')}</select>
     </label>
-    <label class="field">${L('תאריך תחילת הניקיון', 'Clean since')}<input type="date" id="sDate" value="${profile.cleanDate}" max="${dkey()}"></label>
+    <label class="field">${L('תאריך תחילת הניקיון', 'Clean since')}<input type="date" id="sDate" value="${profile.cleanDate}" max="${dkey()}">
+      <span class="muted" id="sDateHint" aria-live="polite">${cleanDateHint(profile.cleanDate)}</span></label>
     <label class="field">${L('למה התחלתי', 'Why I started')}<textarea id="sWhy">${esc(profile.why)}</textarea></label>
     <label class="field">${L('איש קשר לרגעים קשים <span class="muted">(ספונסר, חבר/ה, מטפל/ת)</span>', 'Contact for hard moments <span class="muted">(sponsor, friend, therapist)</span>')}
       <input type="text" id="sCName" value="${esc(profile.contactName)}" placeholder="${L('שם', 'Name')}">
@@ -835,12 +851,22 @@ function openSettings() {
     <p class="muted small center" style="margin-top:16px">${L('יומנקי היא כלי תומך לתיעוד אישי ולא מחליפה טיפול מקצועי. במצב חירום: מד"א 101, ער"ן 1201.', 'Yomanaki is a support tool for personal journaling and does not replace professional care. In an emergency, call your local emergency number.')}<br><a href="${PRIVACY_URL}">${L('מדיניות פרטיות', 'Privacy policy')}</a></p>
   `, card => {
     $('#sLang', card).onchange = e => { LS.set('lang', e.target.value); location.reload(); };
+    /* התאריך נשמר מיד עם הבחירה, גם אם סוגרים את ההגדרות בלי "שמירה" */
+    const saveDate = () => {
+      const k = $('#sDate', card).value;
+      if (k === profile.cleanDate || !validCleanDate(k)) return;
+      LS.set('seen', LS.get('seen', []).filter(id => !/^m\d+$/.test(id)));
+      profile.cleanDate = k;
+      LS.set('profile', profile);
+      $('#sDateHint', card).textContent = cleanDateHint(k);
+      if (tab !== 'journal' && tab !== 'checkin') go(tab); // לא מוחקים טיוטה שעוד לא נשמרה
+    };
+    $('#sDate', card).onchange = saveDate;
     $('#sSave', card).onclick = () => {
-      const newDate = $('#sDate', card).value || profile.cleanDate;
-      if (newDate !== profile.cleanDate) LS.set('seen', LS.get('seen', []).filter(id => !/^m\d+$/.test(id)));
+      saveDate();
       Object.assign(profile, {
         name: $('#sName', card).value.trim() || profile.name, addiction: $('#sAdd', card).value,
-        cleanDate: newDate, why: $('#sWhy', card).value.trim(),
+        why: $('#sWhy', card).value.trim(),
         contactName: $('#sCName', card).value.trim(), contactPhone: $('#sCPhone', card).value.trim(),
       });
       LS.set('profile', profile);
